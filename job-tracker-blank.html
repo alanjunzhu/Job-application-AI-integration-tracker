@@ -1,0 +1,2496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Application Pipeline</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#16191d; --muted:#6b7280; --line:#e3e6ea;
+  --accent:#2f5fd0; --accent-soft:#eaf0fd;
+  --ok:#1f8a52; --warn:#b7791f; --bad:#c0392b; --info:#5b6b8c;
+  --radius:10px; --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#14161a; --panel:#1c1f25; --ink:#e8eaed; --muted:#9aa3af; --line:#2c313a;
+    --accent:#6f9bff; --accent-soft:#1e2740;
+    --ok:#4ec98a; --warn:#e0b054; --bad:#f07a6c; --info:#8fa3c8;
+    --shadow:0 1px 2px rgba(0,0,0,.4);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14161a; --panel:#1c1f25; --ink:#e8eaed; --muted:#9aa3af; --line:#2c313a;
+  --accent:#6f9bff; --accent-soft:#1e2740;
+  --ok:#4ec98a; --warn:#e0b054; --bad:#f07a6c; --info:#8fa3c8;
+  --shadow:0 1px 2px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;}
+header{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--line);
+  background:var(--panel);position:sticky;top:0;z-index:50;flex-wrap:wrap}
+h1{font-size:16px;margin:0;font-weight:650;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:12px}
+nav{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap}
+nav button{background:none;border:1px solid transparent;color:var(--muted);padding:6px 12px;
+  border-radius:7px;cursor:pointer;font:inherit;font-size:13px}
+nav button:hover{background:var(--bg)}
+nav button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+main{padding:20px;max-width:1400px;margin:0 auto}
+.view{display:none} .view.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px;margin-bottom:16px;box-shadow:var(--shadow)}
+.card h2{font-size:13px;margin:0 0 12px;font-weight:650;text-transform:uppercase;
+  letter-spacing:.05em;color:var(--muted)}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;
+  background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+textarea{resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.55}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button.btn{background:var(--accent);color:#fff;border:none;padding:9px 16px;border-radius:7px;
+  cursor:pointer;font:inherit;font-weight:600;font-size:13px}
+button.btn:hover{filter:brightness(1.08)}
+button.ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+button.ghost:hover{background:var(--bg);filter:none}
+button.sm{padding:5px 10px;font-size:12px}
+button.danger{background:var(--bad)}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);
+  padding:8px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+th:hover{color:var(--ink)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr:hover{background:var(--bg)}
+.tablewrap{overflow-x:auto}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+.stat .n{font-size:26px;font-weight:680;letter-spacing:-.02em;line-height:1.1}
+.stat .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-top:4px}
+.empty{text-align:center;padding:40px 20px;color:var(--muted)}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);
+  padding:0;max-width:820px;width:94vw;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dlg-head{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.dlg-body{padding:18px;max-height:66vh;overflow-y:auto}
+.dlg-foot{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.backupstate{margin-left:auto;font-variant-numeric:tabular-nums}
+.backupstate.ok{color:var(--good,#3fb950)}
+.backupstate.warn{color:var(--bad,#f85149)}
+/* Autosave indicator: sits quietly in the footer, brightens for a moment on write */
+.savestate{margin-right:auto;font-variant-numeric:tabular-nums;opacity:.55;transition:opacity .15s,color .15s}
+.savestate.on{opacity:1;color:var(--good,#3fb950)}
+.bar{height:22px;background:var(--accent);border-radius:4px;min-width:2px}
+.barrow{display:grid;grid-template-columns:150px 1fr 50px;gap:10px;align-items:center;margin-bottom:7px;font-size:12px}
+.barlabel{text-align:right;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--ink);color:var(--bg);padding:10px 20px;border-radius:8px;font-size:13px;font-weight:600;
+  opacity:0;transition:.25s;z-index:999;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.funnel{display:flex;flex-direction:column;gap:6px}
+.fstep{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center}
+.fbar{background:var(--accent);color:#fff;padding:5px 10px;border-radius:5px;font-size:12px;font-weight:600;
+  min-width:34px;display:flex;justify-content:space-between}
+details summary{cursor:pointer;font-weight:600;font-size:13px;padding:4px 0}
+.notice{background:var(--accent-soft);border:1px solid var(--accent);border-radius:8px;padding:10px 12px;
+  font-size:12px;margin-bottom:12px;color:var(--ink)}
+.tag{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:5px;
+  padding:1px 7px;font-size:11px;margin:1px 3px 1px 0;color:var(--muted)}
+.spark{display:flex;gap:2px;align-items:flex-end;height:44px}
+.spark div{flex:1;background:var(--accent);border-radius:2px 2px 0 0;min-height:2px}
+code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px;border:1px solid var(--line)}
+.roundrow{border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px;background:var(--bg)}
+.roundrow label{margin-top:0}
+.nudge{display:grid;grid-template-columns:10px 1fr auto auto;gap:10px;align-items:center;
+  padding:8px 0;border-bottom:1px solid var(--line)}
+.nudge:last-child{border-bottom:none}
+.dot{width:8px;height:8px;border-radius:50%}
+@media(max-width:640px){
+  .nudge{grid-template-columns:10px 1fr auto}
+  .nudge>.hint{display:none}
+}
+.co{font-weight:600}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Job Application Pipeline</h1>
+    <div class="sub" id="hdrsub">—</div>
+  </div>
+  <nav>
+    <button data-v="capture" class="on">Capture</button>
+    <button data-v="track">Tracker</button>
+    <button data-v="analytics">Analytics</button>
+    <button data-v="profile">Profile</button>
+    <button data-v="data">Data / Tableau</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ============ CAPTURE ============ -->
+<section class="view on" id="v-capture">
+  <div class="card" id="welcomeCard" style="display:none">
+    <h2>Start here</h2>
+    <div class="notice"><b>Everything stays on your computer.</b> This is a single HTML file with no server and
+      no account — your applications are saved in this browser only. Use <b>Data / Tableau → Backup everything</b>
+      now and then so you have a copy.</div>
+    <div class="grid g3" style="margin-top:12px">
+      <div><b>1 · Set up your profile</b><div class="hint" style="margin-top:4px">Open the <b>Profile</b> tab and
+        paste your résumé. It gets folded into every prompt, so the fit assessments compare against the real you.</div></div>
+      <div><b>2 · Capture a job</b><div class="hint" style="margin-top:4px">Paste a whole job posting below and press
+        <b>Autofill</b> — it pulls out the company, role, salary, deadline and posting date, and strips the page junk.</div></div>
+      <div><b>3 · Decide, then track</b><div class="hint" style="margin-top:4px">Generate the prompt, paste it into Claude,
+        read the assessment, then choose whether it goes in the tracker. Nothing is saved until you decide.</div></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="btnGoProfile">Set up my profile</button>
+      <button class="btn ghost" id="btnHideWelcome">Dismiss</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>1 · Paste the job description</h2>
+    <div class="grid g2" style="margin-bottom:12px">
+      <div><label>Company</label><input id="c_company" placeholder="e.g. Bank of Canada"></div>
+      <div><label>Role title</label><input id="c_role" placeholder="e.g. Policy Analyst"></div>
+      <div><label>Location</label><input id="c_loc" placeholder="Toronto, ON / Remote"></div>
+      <div><label>Source</label>
+        <select id="c_source">
+          <option>LinkedIn</option><option>Indeed</option><option>Company site</option>
+          <option>University portal</option><option>Referral</option><option>Recruiter</option>
+          <option>Government portal</option><option>Other</option>
+        </select></div>
+      <div><label>Posting URL</label><input id="c_url" placeholder="https://…"></div>
+      <div><label>Deadline</label><input id="c_deadline" type="date"></div>
+      <div><label>Salary / stipend (optional)</label><input id="c_salary" placeholder="e.g. 75,000–85,000"></div>
+      <div><label>Priority</label>
+        <select id="c_priority"><option>High</option><option selected>Medium</option><option>Low</option></select></div>
+      <div><label>Req / competition ID</label><input id="c_reqid" placeholder="e.g. 45558"></div>
+      <div><label>Posted <span class="hint" id="c_postedNote"></span></label><input type="date" id="c_posted"></div>
+    </div>
+    <label>Job description — paste the whole thing</label>
+    <textarea id="c_jd" rows="12" placeholder="Paste the full posting here — copying the entire job page is fine, Autofill strips the nav and cookie-banner junk."></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="btnGen">Generate prompt</button>
+      <button class="btn ghost" id="btnAutofill">Autofill fields from JD</button>
+      <button class="btn ghost" id="btnCleanOnly">Clean up text</button>
+      <button class="btn ghost" id="btnClear">Clear</button>
+      <label style="display:flex;align-items:center;gap:6px;margin:0;font-weight:500;color:var(--ink)">
+        <input type="checkbox" id="c_wantCL" checked style="width:auto"> include cover-letter request
+      </label>
+    </div>
+    <div class="hint">Generating only builds the prompt — nothing is written to the tracker until you decide below.</div>
+  </div>
+
+  <div class="card" id="promptCard" style="display:none">
+    <h2>2 · Copy this into Claude</h2>
+    <div class="notice">Paste this whole block into a fresh Claude conversation. It asks for a fit assessment first, then the cover letter — so you can judge whether the role is worth the application before writing anything.</div>
+    <textarea id="promptOut" rows="18"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="btnCopy">Copy prompt</button>
+      <button class="btn ghost" id="btnCopyShort">Copy short version</button>
+      <button class="btn ghost" id="btnDl">Download as .txt</button>
+    </div>
+  </div>
+
+  <div class="card" id="decideCard" style="display:none">
+    <h2>3 · Worth applying?</h2>
+    <div class="notice">Read Claude's assessment first, then decide. Nothing has been saved yet.</div>
+    <div class="grid g3">
+      <div><label>Fit score Claude gave it</label><input id="c_fit" placeholder="e.g. 7/10 or B" ></div>
+      <div><label>Status to file it under</label><select id="c_status"></select></div>
+      <div><label>Priority</label>
+        <select id="c_priority2"><option>High</option><option selected>Medium</option><option>Low</option></select></div>
+    </div>
+    <div style="margin-top:8px"><label>Assessment / notes to keep</label>
+      <textarea id="c_assess" rows="4" placeholder="Paste Claude's fit assessment, or your own one-line reason for keeping or dropping it."></textarea></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="btnKeep">Add to tracker</button>
+      <button class="btn ghost" id="btnDiscard" style="color:var(--bad)">Discard this posting</button>
+      <span class="hint" id="decideMsg"></span>
+    </div>
+    <div class="hint">Discarding is logged as a passed-over role, so the analytics still see what you chose not to chase.</div>
+  </div>
+</section>
+
+<!-- ============ TRACKER ============ -->
+<section class="view" id="v-track">
+  <div class="card" id="todayCard" style="display:none">
+    <div class="row" style="align-items:baseline">
+      <h2 style="margin:0">Needs attention</h2>
+      <button class="btn ghost sm" id="btnCloseAll" style="margin-left:auto;display:none">Close all presumed rejections</button>
+    </div>
+    <div id="todayList" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <div class="row" style="margin-bottom:12px">
+      <input id="q" placeholder="Search company, role, notes…" style="flex:1;min-width:200px">
+      <select id="fstatus" style="width:auto"><option value="">All statuses</option></select>
+      <select id="fpri" style="width:auto"><option value="">All priorities</option>
+        <option>High</option><option>Medium</option><option>Low</option></select>
+      <button class="btn ghost sm" id="btnDeadlines">Due soon</button>
+    </div>
+    <div class="tablewrap">
+      <table id="tbl">
+        <thead><tr>
+          <th data-s="company">Company</th><th data-s="role">Role</th>
+          <th data-s="status">Status</th><th data-s="fit">Fit</th>
+          <th data-s="priority">Pri</th><th data-s="deadline">Deadline</th>
+          <th data-s="dateAdded">Added</th><th data-s="lastUpdate">Updated</th><th></th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="emptyRow" style="display:none">No applications yet. Head to <b>Capture</b> and paste a job description.</div>
+  </div>
+</section>
+
+<!-- ============ ANALYTICS ============ -->
+<section class="view" id="v-analytics">
+  <div class="grid g4" id="stats" style="margin-bottom:16px"></div>
+  <div class="grid g2">
+    <div class="card"><h2>Pipeline funnel</h2><div class="funnel" id="funnel"></div>
+      <div class="hint" id="funnelRates"></div></div>
+    <div class="card"><h2>Status breakdown</h2><div id="statusBars"></div></div>
+    <div class="card"><h2>Applications per week</h2><div class="spark" id="spark"></div>
+      <div class="hint" id="sparkLbl"></div></div>
+    <div class="card"><h2>Fit score vs. outcome</h2><div id="fitOut"></div>
+      <div class="hint">Are you getting further with the roles you scored highly? If not, either the scoring or the targeting needs work.</div></div>
+    <div class="card"><h2>By source</h2><div id="bySource"></div></div>
+    <div class="card"><h2>Response time (days to first reply)</h2><div id="respTime"></div></div>
+    <div class="card"><h2>Cycle time by stage</h2><div id="cycleTime"></div>
+      <div class="hint">Average days from applying to first reaching each stage. A long gap into one stage is where the process actually stalls.</div></div>
+    <div class="card"><h2>Response rate by posting age</h2><div id="byAge"></div>
+      <div class="hint">Whether applying to fresher postings pays off. If stale postings never convert, stop chasing them.</div></div>
+  </div>
+</section>
+
+<!-- ============ PROFILE ============ -->
+<section class="view" id="v-profile">
+  <div class="card">
+    <h2>Your profile — injected into every prompt</h2>
+    <div class="notice">Fill this in once. Everything here is pasted into the Claude prompt automatically, so the fit assessment compares against the real you instead of guessing.</div>
+    <div class="grid g2" style="margin-bottom:12px">
+      <div><label>Name</label><input id="p_name" placeholder="Your full name"></div>
+      <div><label>Current status</label><input id="p_status" placeholder="e.g. Final-year Economics student, Queen's University"></div>
+      <div><label>Location / work eligibility</label><input id="p_loc" placeholder="Toronto, ON · Canadian citizen"></div>
+      <div><label>Target roles</label><input id="p_target" placeholder="Policy analyst, economic consulting, research"></div>
+    </div>
+    <label>Résumé / background — paste the full text</label>
+    <textarea id="p_resume" rows="14" placeholder="Paste your résumé as plain text: education, work experience, research, technical skills, publications…"></textarea>
+    <div class="grid g2" style="margin-top:12px">
+      <div><label>Key strengths to emphasise</label>
+        <textarea id="p_strengths" rows="4" placeholder="e.g. econometrics in R and Stata, policy writing, bilingual…"></textarea></div>
+      <div><label>Known gaps / weak spots</label>
+        <textarea id="p_gaps" rows="4" placeholder="e.g. no formal consulting experience, limited Python…"></textarea></div>
+    </div>
+    <div style="margin-top:12px"><label>Cover-letter voice &amp; constraints</label>
+      <textarea id="p_voice" rows="3" placeholder="e.g. Direct, concrete, no corporate filler. Max one page, 350 words. British spelling."></textarea></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="btnSaveProfile">Save profile</button>
+      <span class="hint" id="profSaved"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Prompt template</h2>
+    <div class="hint" style="margin-bottom:8px">Advanced — edit only if you want to change what Claude is asked.
+      Placeholders: <code>{{PROFILE}}</code> <code>{{JD}}</code> <code>{{COMPANY}}</code> <code>{{ROLE}}</code> <code>{{COVERLETTER}}</code></div>
+    <textarea id="p_template" rows="14"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="btnSaveTpl">Save template</button>
+      <button class="btn ghost" id="btnResetTpl">Reset to default</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DATA ============ -->
+<section class="view" id="v-data">
+  <div class="card">
+    <h2>Export for Tableau</h2>
+    <div class="notice">Export <b>applications.csv</b> into this folder, then in Tableau Desktop: <b>Connect → Text file →</b> pick that CSV.
+      When you re-export over the same file, hit <b>Refresh</b> in Tableau and everything updates. Keep the filename identical.</div>
+    <div class="row">
+      <button class="btn" id="btnCsv">Export applications.csv</button>
+      <button class="btn ghost" id="btnEvents">Export status_events.csv</button>
+      <button class="btn ghost" id="btnXlsx">Export .xlsx workbook</button>
+      <button class="btn ghost" id="btnJson">Backup everything (.json)</button>
+      <button class="btn ghost" id="btnCompare">Compare with a backup</button>
+      <button class="btn ghost" id="btnMerge">Merge a backup in</button>
+      <button class="btn ghost" id="btnImport">Restore (replace all)</button>
+      <input type="file" id="fileIn" accept=".json" style="display:none">
+      <input type="file" id="fileCmp" accept=".json" style="display:none">
+      <input type="file" id="fileMrg" accept=".json" style="display:none">
+    </div>
+    <div class="hint">The second file, <code>status_events.csv</code>, has one row per status change — that's what you join in Tableau to chart how long each stage takes.</div>
+    <div class="hint" style="margin-top:8px"><b>Opening this page two ways splits your data.</b>
+      <code>file://</code> and <code>localhost</code> are separate browser stores, each with its own tracker —
+      so work done in one is invisible in the other. Use <b>Compare</b> to see what each side has,
+      then <b>Merge</b> to bring them together, and from then on stick to one way of opening the page.</div>
+    <div id="cmpOut" style="display:none;margin-top:12px"></div>
+  </div>
+
+  <div class="card">
+    <h2>Auto-backup</h2>
+    <div class="notice">Connect a folder once and every change is written straight to it —
+      <code>applications.csv</code>, <code>status_events.csv</code>, <code>pipeline.xlsx</code> and a full JSON backup.
+      Point Tableau at that folder and <b>Refresh</b> always picks up the latest.</div>
+    <div class="row">
+      <button class="btn" id="btnConnectFolder">Connect folder</button>
+      <button class="btn ghost" id="btnBackupNow">Back up now</button>
+      <button class="btn ghost" id="btnSnapshots">Restore a snapshot</button>
+      <span class="hint backupstate" id="backupState">Auto-backup off</span>
+    </div>
+    <div class="hint" id="backupHelp"></div>
+  </div>
+
+  <div class="card">
+    <h2>Tableau build guide</h2>
+    <details><summary>Data model &amp; joins</summary>
+      <div class="hint" style="line-height:1.7">
+        <b>applications.csv</b> — one row per application. Primary key <code>id</code>.<br>
+        <b>status_events.csv</b> — one row per status change: <code>id, status, event_date, days_since_applied</code>.<br>
+        In Tableau, drag <code>applications.csv</code> onto the canvas, then <code>status_events.csv</code>, and relate them on <code>id</code>
+        (use a <b>relationship</b>, not a join — it keeps the application counts from double-counting).<br><br>
+        Set these field types after connecting: <code>date_added</code>, <code>date_applied</code>, <code>deadline</code>, <code>last_update</code>,
+        <code>event_date</code> → Date. <code>fit_score</code>, <code>days_to_response</code> → Number (whole). <code>id</code> → Dimension.
+      </div></details>
+    <details><summary>Calculated fields to create</summary>
+      <div class="hint" style="margin-bottom:8px">The export already carries
+<code>applied_flag</code>, <code>responded_flag</code>, <code>interviewed_flag</code> and <code>offer_flag</code>,
+computed from each application's full history. Use those rather than testing <code>[Status]</code> —
+a role you interviewed for and were then rejected from is still a response, and a status test would miss it.</div>
+      <div class="mono hint" style="white-space:pre-wrap;line-height:1.7">
+<b>Response Rate</b>
+SUM([Responded Flag]) / SUM([Applied Flag])
+
+<b>Interview Rate</b>
+SUM([Interviewed Flag]) / SUM([Applied Flag])
+
+<b>Offer Rate</b>
+SUM([Offer Flag]) / SUM([Applied Flag])
+
+<b>Days Open</b>
+DATEDIFF('day', [Date Applied], IFNULL([Last Update], TODAY()))
+
+<b>Fit Band</b>
+IF [Fit Score] >= 8 THEN "Strong (8–10)"
+ELSEIF [Fit Score] >= 5 THEN "Moderate (5–7)"
+ELSEIF ISNULL([Fit Score]) THEN "Unscored"
+ELSE "Weak (1–4)" END
+
+<b>Stale?</b>  (nudge list)
+IF DATEDIFF('day',[Last Update],TODAY()) > 14 AND
+   [Status] IN ("Applied","Phone Screen","Interview") THEN "Follow up" ELSE "OK" END
+      </div></details>
+    <details><summary>Sheets worth building</summary>
+      <div class="hint" style="line-height:1.8">
+        <b>1 · Funnel</b> — Status on Rows (sorted by stage order), CNT(id) on Columns, horizontal bars.<br>
+        <b>2 · Volume over time</b> — WEEK(date_applied) on Columns, CNT(id) on Rows, plus a reference line at your weekly target.<br>
+        <b>3 · Fit vs. outcome</b> — Fit Band on Columns, Response Rate on Rows. The single most useful chart here: it tells you whether your self-assessment predicts anything.<br>
+        <b>4 · Source effectiveness</b> — Source on Rows, Applied count as bars, Response Rate as a dual-axis line.<br>
+        <b>5 · Ageing / follow-ups</b> — filter to Stale? = "Follow up", show company, role, days since update.<br>
+        <b>6 · Cycle time</b> — from status_events: AVG(days_since_applied) per status.<br><br>
+        Assemble 1, 2, 3 and 5 onto one dashboard with Status and Priority as global filters.
+      </div></details>
+  </div>
+
+  <div class="card">
+    <h2>Danger zone</h2>
+    <div class="row">
+      <button class="btn danger sm" id="btnWipe">Delete all data</button>
+      <span class="hint">Export a backup first. This cannot be undone.</span>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ============ RECORD DIALOG ============ -->
+<dialog id="dlg">
+  <div class="dlg-head"><b id="dlgTitle">Record</b>
+    <button class="btn ghost sm" style="margin-left:auto" id="dlgClose">Close</button></div>
+  <div class="dlg-body">
+    <div class="grid g2" style="margin-bottom:12px">
+      <div><label>Company</label><input id="d_company"></div>
+      <div><label>Role</label><input id="d_role"></div>
+      <div><label>Status</label><select id="d_status"></select></div>
+      <div><label>Priority</label><select id="d_priority"><option>High</option><option>Medium</option><option>Low</option></select></div>
+      <div><label>Location</label><input id="d_loc"></div>
+      <div><label>Source</label><input id="d_source"></div>
+      <div><label>Date applied</label><input id="d_applied" type="date"></div>
+      <div><label>Deadline</label><input id="d_deadline" type="date"></div>
+      <div><label>Upcoming call / interview <span class="hint" id="d_whenNote"></span></label>
+        <input id="d_when" type="datetime-local"></div>
+      <div><label>What is booked</label>
+        <select id="d_whenKind"><option value="">—</option><option>Screening call</option>
+          <option>Phone Screen</option><option>Interview</option><option>Final Round</option>
+          <option>Case study</option><option>Technical</option></select></div>
+      <div><label>Fit score (1–10, from Claude)</label><input id="d_fit" type="number" min="1" max="10"></div>
+      <div><label>Salary</label><input id="d_salary"></div>
+      <div><label>Req / competition ID</label><input id="d_reqid"></div>
+      <div><label>Posted <span class="hint" id="d_postedNote"></span></label><input id="d_posted" type="date"></div>
+      <div style="grid-column:1/-1"><label>Posting URL</label><input id="d_url"></div>
+    </div>
+    <label>Claude's fit assessment — paste it back here</label>
+    <textarea id="d_assess" rows="5" placeholder="Paste the fit assessment Claude gave you. Keeping it means you can compare your predicted fit against what actually happened."></textarea>
+    <div style="margin-top:12px"><label>Notes / next step</label>
+      <textarea id="d_notes" rows="3" placeholder="Recruiter name, interview date, what to follow up on…"></textarea></div>
+    <div style="margin-top:12px"><label>Cover letter (paste the final version)</label>
+      <textarea id="d_cl" rows="5"></textarea></div>
+    <details style="margin-top:12px" id="intelWrap"><summary>Interview intel <span class="hint" id="intelCount"></span></summary>
+      <div class="notice" style="margin-top:10px">Anything you know that isn't in the posting — how their rounds run, what they asked you last time, what someone told you over coffee. All of it goes into the interview prep prompt, where it outranks generic assumptions about how this kind of role is interviewed.</div>
+
+      <label>Their interview format / process</label>
+      <textarea id="i_format" rows="3" placeholder="e.g. Three rounds: 30-min recruiter screen, then a case on market sizing, then a panel with two directors. Case is done live on a whiteboard, no prep time."></textarea>
+
+      <div style="margin-top:12px"><label>Questions expected or heard about</label>
+        <textarea id="i_questions" rows="4" placeholder="Questions you've been warned about, found on Glassdoor, or expect given the role. One per line."></textarea></div>
+
+      <div style="margin-top:12px"><label>From coffee chats &amp; people you've spoken to</label>
+        <textarea id="i_coffee" rows="4" placeholder="e.g. Spoke to Priya (analyst, joined 2024) — said the team is mostly ex-consulting, they care more about how you structure a problem than the final number. Mentioned they're expanding the infrastructure practice."></textarea></div>
+
+      <div style="margin-top:12px"><label>Company / team research</label>
+        <textarea id="i_research" rows="3" placeholder="Recent projects, reports they've published, news, who their clients are, what the team actually works on."></textarea></div>
+
+      <div class="grid g2" style="margin-top:12px">
+        <div><label>Who you're meeting</label>
+          <textarea id="i_people" rows="3" placeholder="Names, titles, backgrounds. Anything from LinkedIn worth knowing."></textarea></div>
+        <div><label>What you're worried about</label>
+          <textarea id="i_concerns" rows="3" placeholder="The question you hope they don't ask. Say it here and prep will target it."></textarea></div>
+      </div>
+
+      <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
+        <div class="row" style="justify-content:space-between">
+          <label style="margin:0">Rounds you've already had</label>
+          <button class="btn ghost sm" id="i_addRound">+ Add a round</button>
+        </div>
+        <div class="hint" style="margin-bottom:8px">Log each round as it happens. Later rounds get prepped with everything the earlier ones revealed.</div>
+        <div id="i_rounds"></div>
+      </div>
+    </details>
+
+    <details style="margin-top:8px" id="jdWrap"><summary>Job description</summary>
+      <div class="row" style="margin-top:8px">
+        <button class="btn ghost sm" id="d_autofill">Autofill fields from JD</button>
+        <button class="btn ghost sm" id="d_clean">Clean up text</button>
+        <span class="hint" id="d_autofillMsg"></span>
+      </div>
+      <textarea id="d_jd" rows="10" style="margin-top:8px"></textarea></details>
+    <details style="margin-top:8px"><summary>Status history</summary><div id="d_hist" class="hint" style="padding:8px 0"></div></details>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn ghost" id="d_prep">Interview prep prompt</button>
+    <button class="btn ghost" id="d_regen">Regenerate prompt</button>
+    <button class="btn danger ghost" id="d_del" style="color:var(--bad)">Delete</button>
+    <span class="hint savestate" id="d_saveState">Changes save automatically</span>
+    <button class="btn" id="d_done">Done</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   STATE
+   ============================================================ */
+/* "Scheduled" sits between Applied and Phone Screen: they have come back to you
+   and booked something, but it has not happened yet. Keeping it distinct from
+   Phone Screen means the funnel counts a booked call as a response without
+   pretending the call already took place, and it gives the date a home. */
+const STATUSES = ["Interested","Applied","Scheduled","Phone Screen","Interview","Final Round",
+                  "Offer","Rejected — no response","Rejected — post-interview","Dropped"];
+const FUNNEL_ORDER = ["Applied","Scheduled","Phone Screen","Interview","Final Round","Offer"];
+const ACTIVE = ["Applied","Scheduled","Phone Screen","Interview","Final Round"];
+const DEAD = ["Rejected — no response","Rejected — post-interview","Dropped"];
+/* Stages that mean the employer has engaged — used by the staleness clocks. */
+const ENGAGED = ["Scheduled","Phone Screen","Interview","Final Round"];
+const STATUS_COLOR = {
+  "Interested":"--info","Applied":"--accent","Scheduled":"--info","Phone Screen":"--accent",
+  "Interview":"--warn","Final Round":"--warn","Offer":"--ok","Rejected — no response":"--bad",
+  "Rejected — post-interview":"--bad","Dropped":"--muted"
+};
+
+const DEFAULT_TPL = `You are helping me decide whether to apply for a role, and then helping me write the application. Be blunt — I would rather hear that I am a weak fit than waste a day on a letter that goes nowhere.
+
+## About me
+{{PROFILE}}
+
+## The job posting
+Company: {{COMPANY}}
+Role: {{ROLE}}
+
+---
+{{JD}}
+---
+
+## What I need from you
+
+### Part 1 — Fit assessment (do this first)
+1. **Fit score out of 10**, with one sentence justifying the number. Do not inflate it.
+2. **Requirement-by-requirement table**: every stated requirement, whether I meet it (Yes / Partial / No), and the specific evidence from my background. Flag any hard blockers (credentials, clearances, years of experience, work authorisation).
+3. **My three strongest points** for this specific role — the ones a reviewer would actually notice.
+4. **My three weakest points**, and for each, how I could honestly frame or mitigate it.
+5. **Realistic odds**: given a typical applicant pool for this posting, what are my chances of an interview? Give a percentage range and say what drives it.
+6. **Verdict**: Apply / Apply only if time permits / Do not bother. One sentence of reasoning.
+7. **What would move the needle** — anything I could do before applying that would materially improve my odds.
+
+### Part 2 — Application material
+8. **Keywords to mirror** — terms from the posting that should appear in my résumé and letter to survive keyword screening.
+9. **Résumé tweaks** — which bullets to reorder, rewrite or cut for this specific application.
+{{COVERLETTER}}
+
+Ask me for anything you need before you start.`;
+
+const CL_BLOCK = `10. **Cover letter** — a complete, ready-to-send draft. Requirements:
+   - Open with a specific reason for this organisation, not a generic statement of enthusiasm.
+   - Every claim backed by concrete evidence from my background — a project, a number, a result.
+   - Mirror the posting's language without copying sentences wholesale.
+   - No filler ("I am writing to express my keen interest", "I believe I would be a great fit").
+   - Match the voice and constraints in my profile above.
+   - End with a direct, confident close.
+   After the draft, list anything you had to guess about — I will correct it.`;
+
+const CL_SKIP = `_(No cover letter needed for this one — stop after the résumé tweaks.)_`;
+
+const INTERVIEW_TPL = `I have an interview coming up and I want to prepare properly. Be realistic about what they will actually ask — I would rather practise the hard questions than the flattering ones.
+
+## About me
+{{PROFILE}}
+
+## The role
+Company: {{COMPANY}}
+Role: {{ROLE}}
+Stage: {{STAGE}}
+
+---
+{{JD}}
+---
+
+{{ASSESSMENT}}
+{{INTEL}}
+
+## What I need
+
+1. **Ten questions they are likely to ask**, ordered by how likely they are. For each, say why this posting invites that question. Where my intel notes above point to a specific format or question, weight those far above your general priors — that is first-hand information about this employer and it beats a generic guess.
+2. **The three hardest questions for me specifically** — the ones that probe the gaps in my background. For each, draft an honest answer that does not pretend the gap is not there.
+3. **My stories, mapped** — take the concrete projects and results from my background and map them to the competencies this role screens for. Flag any competency I have no good story for, because that is what I need to prepare.
+4. **Technical screening** — if this role would test method or tooling, list what they would test and give me a short drill for each.
+5. **Questions I should ask them**, that show I understand the work rather than that I read the homepage. Include one that would genuinely help me judge whether I want the job. If I recorded names or specifics from a coffee chat, use them — but do not invent a rapport I did not describe.
+6. **Red flags to listen for** in how they describe the team, the workload, or the role's future.
+7. **The one thing** most likely to lose me this interview, and what to do about it.
+
+Where my notes and the posting disagree, say so explicitly rather than smoothing it over. If a section of my intel is thin, tell me what to go and find out before the interview.
+
+Ask me anything you need about my background before you start.`;
+
+/* Applied only on a first run (no saved profile yet); a saved profile always
+   wins, so edits are never clobbered by a later reload. */
+/* Blank by design: fill this in from the Profile tab on first run. Everything
+   here is used to tailor the prompts the tracker builds, so the more accurate
+   it is the better the fit assessments get. */
+const SEED_PROFILE = {
+  name: "",
+  status: "",
+  loc: "",
+  target: "",
+  resume: "",
+  strengths: "",
+  gaps: "",
+  voice: ""
+};
+
+let DB = {apps:[], profile:{}, aliases:{}, tpl:DEFAULT_TPL};
+let sortKey="dateAdded", sortDir=-1, editingId=null;
+
+const $  = s=>document.querySelector(s);
+const $$ = s=>[...document.querySelectorAll(s)];
+const uid = ()=> Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today = ()=> new Date().toISOString().slice(0,10);
+const esc = s=>(s??"").toString().replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function load(){
+  let hadSaved = false;
+  try{
+    const raw = localStorage.getItem("jobPipeline");
+    if(raw){ DB = Object.assign({apps:[],profile:{},aliases:{},tpl:DEFAULT_TPL}, JSON.parse(raw)); hadSaved = true; }
+  }catch(e){ console.warn("load failed",e); }
+  if(!DB.tpl) DB.tpl = DEFAULT_TPL;
+  // First run only: pre-fill the profile from the résumé. Never overwrite a saved one.
+  if(!hadSaved && !Object.keys(DB.profile||{}).length){
+    DB.profile = {...SEED_PROFILE};
+    save();
+  }
+}
+function save(){
+  localStorage.setItem("jobPipeline", JSON.stringify(DB));
+  // Every mutation funnels through here, so this is the one place the backup
+  // needs hooking. Debounced inside queueBackup so a burst is a single write.
+  if(typeof queueBackup==="function") queueBackup();
+  // Keep the analytics live: if that view is on screen, a change to a record
+  // should move the charts immediately rather than on the next tab switch.
+  if(typeof renderAnalytics==="function" && $("#v-analytics")?.classList.contains("on"))
+    renderAnalytics();
+}
+function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("on"); setTimeout(()=>t.classList.remove("on"),1900); }
+
+/* ============================================================
+   NAV
+   ============================================================ */
+$$("nav button").forEach(b=>b.onclick=()=>{
+  $$("nav button").forEach(x=>x.classList.remove("on")); b.classList.add("on");
+  $$(".view").forEach(v=>v.classList.remove("on"));
+  $("#v-"+b.dataset.v).classList.add("on");
+  if(b.dataset.v==="analytics") renderAnalytics();
+  if(b.dataset.v==="track") renderTable();
+});
+
+/* ============================================================
+   CAPTURE
+   ============================================================ */
+/* Copying a whole job page brings nav, cookie banners and footer boilerplate
+   with it. Strip the obvious chrome so the JD stored (and sent to Claude) is
+   the posting itself. Conservative on purpose: only drops lines it is sure about. */
+const JUNK = /^(?:(?:home|menu|search|sign in|log ?in|register|apply now|save job|share|back to (?:search|results|jobs)|cookies?|accept all|manage preferences|privacy(?: policy)?|terms(?: of use)?|skip to (?:main )?content|follow us|all rights reserved|loading|javascript|we use cookies|your privacy|related jobs|similar jobs|share this job|print|email this job)\b|©|.*\ball rights reserved\b)/i;
+function cleanPaste(text){
+  const seen = new Set();
+  const out = text.split("\n").map(l=>l.replace(/\s+$/,"")).filter(l=>{
+    const t = l.trim();
+    if(!t) return true;                        // keep blanks for structure
+    if(JUNK.test(t)) return false;
+    if(t.length<=2 && !/\d/.test(t)) return false;
+    // collapse nav lists: short repeated one-word lines
+    if(t.length<25){ const k=t.toLowerCase(); if(seen.has(k)) return false; seen.add(k); }
+    return true;
+  });
+  return out.join("\n").replace(/\n{3,}/g,"\n\n").trim();
+}
+
+const MONTHS="january|february|march|april|may|june|july|august|september|october|november|december";
+function parseDate(s){
+  if(!s) return "";
+  const t = s.trim().replace(/(\d)(st|nd|rd|th)/gi,"$1");
+  let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m) return `${m[1]}-${m[2]}-${m[3]}`;
+  // DD/MM/YYYY and MM/DD/YYYY are ambiguous — only accept when unambiguous
+  m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if(m){
+    const a=+m[1], b=+m[2];
+    if(a>12 && b<=12) return `${m[3]}-${String(b).padStart(2,"0")}-${String(a).padStart(2,"0")}`;
+    if(b>12 && a<=12) return `${m[3]}-${String(a).padStart(2,"0")}-${String(b).padStart(2,"0")}`;
+    return "";  // genuinely ambiguous, make the user pick
+  }
+  const d = new Date(t);
+  return isNaN(d) ? "" : d.toISOString().slice(0,10);
+}
+
+/* Fields the user has typed into by hand. Autofill overwrites its own guesses
+   freely — otherwise running it on a second posting silently keeps the first
+   one's data — but never clobbers something typed manually. */
+const CAPTURE_FIELDS=["c_company","c_role","c_loc","c_url","c_deadline","c_salary","c_jd","c_reqid","c_posted"];
+const touched = new Set();
+[...CAPTURE_FIELDS,"c_source"].forEach(id=>{
+  const el=$("#"+id);
+  if(el) el.addEventListener("input", ()=>{ if(id!=="c_jd") touched.add(id); });
+});
+$("#c_source").addEventListener("change", ()=>touched.add("c_source"));
+
+/* Employers whose postings rarely name themselves in a parseable way. Matched
+   against the whole paste (word-boundary, case-sensitive on the acronym) and
+   against any URL host. Order matters: longer/more specific names come first
+   so "RBC Dominion Securities" never resolves to plain "RBC". */
+/* Scoped deliberately to economics-adjacent sectors — economic consulting,
+   banks and central banks, IFIs, think tanks, government, health economics —
+   rather than a generic top-N list. The dictionary only earns its place where
+   the canonical name differs from what the URL or prose would yield anyway
+   ("rbc.com" → RBC, "compasslexecon" → Compass Lexecon); firms that already
+   resolve cleanly from their own domain are deliberately absent.
+   Longest / most specific names first: RBC Dominion Securities must win over RBC. */
+const KNOWN_EMPLOYERS = [
+  // — Economic consulting —
+  ["Compass Lexecon", /\bCompass\s*Lexecon\b/i],
+  ["Analysis Group", /\bAnalysis Group\b/i],
+  ["The Brattle Group", /\bBrattle\b/i],
+  ["Cornerstone Research", /\bCornerstone Research\b/i],
+  ["Charles River Associates", /\bCharles River Associates\b|\bCRA International\b/i],
+  ["NERA Economic Consulting", /\bNERA\b/],
+  ["Secretariat Economists", /\bSecretariat Economists\b/i],
+  ["RBB Economics", /\bRBB Economics\b/i],
+  ["Oxera", /\bOxera\b/i],
+  ["Frontier Economics", /\bFrontier Economics\b/i],
+  ["Vivid Economics", /\bVivid Economics\b/i],
+  ["InterVISTAS Consulting", /\bInterVISTAS\b/i],
+  ["The Conference Board of Canada", /\bConference Board of Canada\b/i],
+  ["Deloitte", /\bDeloitte\b/i],
+  ["PwC", /\bPricewaterhouseCoopers\b|\bPwC\b/i],
+  ["KPMG", /\bKPMG\b/i],
+  ["EY", /\bErnst\s*&\s*Young\b/i],
+  ["McKinsey & Company", /\bMcKinsey\b/i],
+  ["Boston Consulting Group", /\bBoston Consulting Group\b|\bBCG\b/],
+  ["Bain & Company", /\bBain\s*&\s*Company\b/i],
+  ["Accenture", /\bAccenture\b/i],
+  ["MNP", /\bMNP LLP\b/i],
+  ["BDO Canada", /\bBDO Canada\b/i],
+  ["Grant Thornton", /\bGrant Thornton\b/i],
+
+  // — Banks: divisions before parents —
+  ["RBC Dominion Securities", /\bRBC Dominion Securities\b/i],
+  ["RBC Capital Markets", /\bRBC Capital Markets\b/i],
+  ["RBC", /\bRBC\b|\bRoyal Bank of Canada\b|\brbc\.com\b/i],
+  ["TD Securities", /\bTD Securities\b/i],
+  ["TD Bank Group", /\bTD Bank Group\b|\bToronto[- ]Dominion Bank\b|\bjobs\.td\.com\b/i],
+  ["BMO Capital Markets", /\bBMO Capital Markets\b|\bBMO Nesbitt Burns\b/i],
+  ["BMO Financial Group", /\bBMO\b|\bBank of Montreal\b|\bbmo\.com\b/i],
+  ["CIBC Capital Markets", /\bCIBC Capital Markets\b|\bCIBC World Markets\b/i],
+  ["CIBC", /\bCIBC\b|\bcibc\.com\b/i],
+  ["Scotiabank Global Banking and Markets", /\bGlobal Banking and Markets\b/i],
+  ["Scotiabank", /\bScotiabank\b|\bBank of Nova Scotia\b|\bscotiabank\.com\b/i],
+  ["National Bank of Canada", /\bNational Bank of Canada\b|\bBanque Nationale\b/i],
+  ["Desjardins", /\bDesjardins\b/i],
+  ["Laurentian Bank", /\bLaurentian Bank\b/i],
+  ["EDC", /\bExport Development Canada\b/i],
+  ["BDC", /\bBusiness Development Bank of Canada\b/i],
+  ["HSBC", /\bHSBC\b/],
+  ["Citi", /\bCitigroup\b|\bCiti Canada\b/i],
+  ["Goldman Sachs", /\bGoldman Sachs\b/i],
+  ["Morgan Stanley", /\bMorgan Stanley\b/i],
+  ["J.P. Morgan", /\bJ\.?P\.? ?Morgan\b/i],
+
+  // — Asset managers, pensions, insurers —
+  ["CPP Investments", /\bCPP Investments\b|\bCanada Pension Plan Investment Board\b|\bCPPIB\b/i],
+  ["OTPP", /\bOntario Teachers'? Pension Plan\b/i],
+  ["OMERS", /\bOMERS\b/],
+  ["PSP Investments", /\bPSP Investments\b/i],
+  ["CDPQ", /\bCaisse de d[ée]p[ôo]t\b|\bCDPQ\b/i],
+  ["IMCO", /\bInvestment Management Corporation of Ontario\b|\bIMCO\b/],
+  ["AIMCo", /\bAlberta Investment Management\b|\bAIMCo\b/i],
+  ["Manulife", /\bManulife\b/i],
+  ["Sun Life", /\bSun Life\b/i],
+  ["Great-West Lifeco", /\bGreat[- ]West Lifeco\b/i],
+  ["Fidelity Canada", /\bFidelity Canada\b|\bFidelity Investments Canada\b/i],
+  ["Mackenzie Investments", /\bMackenzie Investments\b/i],
+  ["Brookfield", /\bBrookfield Asset Management\b|\bBrookfield Corporation\b/i],
+
+  // — Central banks, IFIs, regulators —
+  ["Bank of Canada", /\bBank of Canada\b|\bBanque du Canada\b|\bbankofcanada\.ca\b/i],
+  ["IMF", /\bInternational Monetary Fund\b|\bIMF\b/],
+  ["World Bank", /\bWorld Bank\b/i],
+  ["OECD", /\bOECD\b|\bOrganisation for Economic Co[- ]operation\b/i],
+  ["BIS", /\bBank for International Settlements\b/i],
+  ["Inter-American Development Bank", /\bInter[- ]American Development Bank\b|\bIADB\b/i],
+  ["OSFI", /\bOffice of the Superintendent of Financial Institutions\b|\bOSFI\b/],
+  ["CDIC", /\bCanada Deposit Insurance Corporation\b/i],
+  ["Competition Bureau Canada", /\bCompetition Bureau\b/i],
+  ["OSC", /\bOntario Securities Commission\b/i],
+  ["CMHC", /\bCanada Mortgage and Housing\b|\bCMHC\b/],
+
+  // — Government —
+  ["Statistics Canada", /\bStatistics Canada\b|\bStatistique Canada\b|\bstatcan\.gc\.ca\b/i],
+  ["Department of Finance Canada", /\bDepartment of Finance Canada\b|\bFinance Canada\b/i],
+  ["Global Affairs Canada", /\bGlobal Affairs Canada\b/i],
+  ["Innovation, Science and Economic Development Canada", /\bInnovation, Science and Economic Development\b|\bISED\b/],
+  ["Employment and Social Development Canada", /\bEmployment and Social Development Canada\b|\bESDC\b/],
+  ["Canada Revenue Agency", /\bCanada Revenue Agency\b/i],
+  ["Ontario Public Service", /\bOntario Public Service\b|\bgojobs\.gov\.on\.ca\b/i],
+  ["Ontario Ministry of Finance", /\bOntario Ministry of Finance\b/i],
+  ["Parliamentary Budget Officer", /\bParliamentary Budget Officer\b/i],
+
+  // — Think tanks / policy —
+  ["C.D. Howe Institute", /\bC\.?\s?D\.?\s?Howe\b/i],
+  ["IRPP", /\bInstitute for Research on Public Policy\b|\bIRPP\b/],
+  ["CIGI", /\bCentre for International Governance Innovation\b|\bCIGI\b/],
+  ["Fraser Institute", /\bFraser Institute\b/i],
+  ["Brookings Institution", /\bBrookings\b/i],
+  ["PIIE", /\bPeterson Institute\b|\bPIIE\b/],
+  ["Public Policy Forum", /\bPublic Policy Forum\b/i],
+  ["Canadian Centre for Policy Alternatives", /\bCanadian Centre for Policy Alternatives\b|\bCCPA\b/],
+  ["Smart Prosperity Institute", /\bSmart Prosperity\b/i],
+
+  // — Health economics / HEOR —
+  ["IQVIA", /\bIQVIA\b/i],
+  ["Evidera", /\bEvidera\b/i],
+  ["Costello Medical", /\bCostello Medical\b/i],
+  ["Precision HEOR", /\bPrecision HEOR\b/i],
+  ["RTI Health Solutions", /\bRTI Health Solutions\b/i],
+  ["Office of Health Economics", /\bOffice of Health Economics\b/i],
+  ["CDA-AMC", /\bCanada's Drug Agency\b|\bCADTH\b/i],
+  ["ICES", /\bICES Ontario\b/i],
+
+  // — Data / tech with Canadian economics teams —
+  ["Shopify", /\bShopify\b/i],
+  ["Amazon", /\bAmazon\.com\b|\bAmazon Canada\b/i],
+  ["Google", /\bGoogle Canada\b/i],
+  ["Microsoft", /\bMicrosoft Canada\b/i],
+];
+
+/* Acronyms short enough to collide with ordinary prose are only trusted when the
+   posting gives corroborating context (the full name, or the firm's own domain).
+   Without this "BIS" matches "basis", "CRA" matches a tax mention, and so on. */
+const RISKY_ACRONYMS = /^(?:EY|BIS|IMF|OECD|CRA|BCG|CDIC|OSC|OSFI|CMHC|ICES|IMCO|OMERS|CCPA|ESDC|ISED|IRPP|CIGI|PIIE)$/;
+
+/* Map a careers-site hostname to a display name: jobs.rbc.com → RBC,
+   careers.bankofcanada.ca → Bankofcanada. Drops the ATS wrapper subdomains
+   and the TLD, then title-cases what is left. */
+const ATS_HOSTS = /(?:myworkdayjobs|greenhouse|lever|icims|smartrecruiters|brassring|taleo|workable|bamboohr|jobvite|ashbyhq|recruitee|breezy|dayforce|successfactors|csod|linkedin|indeed|glassdoor|ziprecruiter|monster|workopolis|google)\b/i;
+
+function companyFromHost(host){
+  if(!host || ATS_HOSTS.test(host)) return "";
+  const parts = host.replace(/^www\./,"").split(".")
+    .filter(p=>!/^(jobs|careers?|apply|recruiting|talent|hire|emploi|en|ca|us|uk)$/i.test(p));
+  const core = parts[0] || "";
+  if(!core || core.length<2 || core.length>28) return "";
+  return core.replace(/[-_]/g," ").replace(/\b\w/g,ch=>ch.toUpperCase());
+}
+
+/* ATS URLs carry the employer in the path, not the host:
+   boards.greenhouse.io/numerus/jobs/441 → Numerus
+   jobs.lever.co/compasslexecon/uuid     → Compasslexecon
+   acme.myworkdayjobs.com/External       → Acme
+   This is the only signal on a bare ATS posting that never names its employer
+   in the body, which is a common shape for small firms. */
+function companyFromAtsUrl(url){
+  if(!url) return "";
+  let m = url.match(/https?:\/\/([A-Za-z0-9-]+)\.(?:wd\d+\.)?myworkdayjobs\.com/i)
+       || url.match(/https?:\/\/(?:[A-Za-z0-9-]+\.)?(?:my\.)?(?:icims|bamboohr|recruitee|breezy|applytojob)\.com/i) && url.match(/https?:\/\/([A-Za-z0-9-]+)\./i);
+  if(m && m[1] && !ATS_HOSTS.test(m[1])) return titleCaseSlug(m[1]);
+  // path-style: /<employer>/ right after the ATS host
+  m = url.match(/(?:greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|jobvite\.com|smartrecruiters\.com)\/(?:embed\/job_board\?for=)?([A-Za-z0-9._-]{2,40})/i);
+  if(m && m[1] && !/^(jobs?|embed|search|companies|o|j)$/i.test(m[1])) return titleCaseSlug(m[1]);
+  return "";
+}
+function titleCaseSlug(s){
+  return s.replace(/[-_.]+/g," ").trim().replace(/\b\w/g,ch=>ch.toUpperCase()).slice(0,60);
+}
+
+/* ---------- learned aliases ----------
+   A fixed dictionary can only ever cover firms someone thought to list. This
+   remembers the corrections actually made: when a hand-edited company name
+   replaces what autofill guessed, the posting's ATS/domain key is stored
+   against the corrected name, and the next posting from that employer uses it.
+   Keyed on the URL slug because that is the one stable identifier across
+   postings from the same firm. */
+function aliasKey(jd){
+  const url = (jd.match(/https?:\/\/[^\s"'<>)\]]+/)||[])[0] || "";
+  if(!url) return "";
+  const host = (url.match(/https?:\/\/([^\/\s"'<>]+)/)||[])[1] || "";
+  // For an ATS the employer is the path slug; otherwise the firm's own host
+  const slug = companyFromAtsUrl(url);
+  if(slug) return "ats:"+slug.replace(/\s+/g,"").toLowerCase();
+  const h = host.replace(/^www\./,"").toLowerCase();
+  return h ? "host:"+h : "";
+}
+function lookupAlias(jd){
+  const k = aliasKey(jd);
+  return k && DB.aliases ? (DB.aliases[k]||"") : "";
+}
+/* Called after a save when the company field differs from what autofill guessed. */
+function learnAlias(jd, name){
+  if(!jd || !name) return;
+  const k = aliasKey(jd);
+  if(!k) return;
+  DB.aliases = DB.aliases || {};
+  if(DB.aliases[k] === name) return;
+  DB.aliases[k] = name;
+  save();
+}
+
+/* Company extraction, most-reliable signal first. Postings from big employers
+   (RBC, TD, the banks) never write "Company: X" — the name is only present in
+   prose, in the apply URL, or in an address block, so those are all tried. */
+function extractCompany(jd, lines, grab){
+  // 0 — a name already corrected by hand for this employer beats every guess
+  const learned = lookupAlias(jd);
+  if(learned) return learned;
+
+  // 1 — an explicit label
+  let c = grab(/(?:company|employer|organi[sz]ation|hiring organization|business unit|ministry|department)\s*[:\-–]\s*(.+)/i);
+  if(c) return tidyCompany(c);
+
+  // 2 — a known employer named anywhere in the text or the URL. Short acronyms
+  // must be corroborated: a bare "CRA" or "BIS" in prose is not an employer.
+  for(const [name,re] of KNOWN_EMPLOYERS){
+    if(!re.test(jd)) continue;
+    if(RISKY_ACRONYMS.test(name)){
+      const m = jd.match(re);
+      const hit = m ? m[0] : "";
+      // Accept only if the match was the long form, or the firm's domain appears
+      if(hit.replace(/[^A-Za-z]/g,"").length <= 5 && !new RegExp(name+"\\.(?:com|ca|org)","i").test(jd)) continue;
+    }
+    return name;
+  }
+
+  // 3 — the apply URL: the firm's own hostname, else the employer slug an ATS
+  // puts in the path (the only signal on a bare Greenhouse/Lever posting).
+  // A slug is a weak answer — "compasslexecon" with no spacing — so it is held
+  // back and only used if the prose and frequency passes below find nothing.
+  const url = (jd.match(/https?:\/\/[^\s"'<>)\]]+/)||[])[0] || "";
+  const host = (url.match(/https?:\/\/([^\/\s"'<>]+)/)||[])[1];
+  const fromHost = companyFromHost(host);
+  if(fromHost) return fromHost;
+  const slug = companyFromAtsUrl(url);
+  // A slug that matches a known employer resolves to that employer's real name
+  if(slug){
+    const flat = slug.replace(/\s+/g,"").toLowerCase();
+    for(const [name] of KNOWN_EMPLOYERS)
+      if(name.replace(/\s+/g,"").toLowerCase() === flat) return name;
+  }
+
+  // 4 — prose patterns: "At X, we…" / "Join X" / "X is a leading…"
+  c = grab(/\bAt\s+([A-Z][\w&.'\-]*(?:\s+[A-Z][\w&.'\-]*){0,3}),\s*(?:we|our|you)\b/)
+   || grab(/company description\s*\n+\s*([A-Z][\w&.,'\- ]{2,45}?)\s+(?:is|was|has|operates)\b/i)
+   || grab(/^[\w .'-]+\n•\s*\d(?:st|nd|rd|th)\n[\w ]+ at ([A-Z][\w&.,'\- ]{2,45})/im)
+   || grab(/\b(?:at|join)\s+([A-Z][\w&.,'\- ]{2,45}?)(?:\s+(?:is|we|in|as|are)\b|[.,\n])/)
+   || grab(/^(.{2,45}?)\s*[|·]\s*(?:careers?|jobs?)/im)
+   || grab(/^((?:Ministry|Department|Office|Bureau|Agency|Commission|Bank|University|College|Institute|Council|Authority|Corporation|Foundation)\s+(?:of\s+)?[A-Z][\w&.,'\- ]{2,40})$/im);
+  if(c) return tidyCompany(c);
+
+  // 5 — last resort: the capitalised token repeated most often across the
+  // posting. A real employer name recurs; an incidental proper noun does not.
+  const stop = new Set(["The","We","You","Our","This","That","Job","Role","Apply","Description",
+    "Location","Category","Type","Full","Part","Time","Requirements","Qualifications","Responsibilities",
+    "What","Why","How","Who","When","Your","Their","Must","Have","Nice","Skills","Experience","Team",
+    "Canada","Ontario","Toronto","Ottawa","Vancouver","Calgary","Montreal","Address","City","Country",
+    "Pay","Range","Salary","Benefits","Work","Employment","Posted","Date","Deadline","Note","Share",
+    "Email","Facebook","Twitter","Additional","Details","Opportunity","Position","Please","All","If"]);
+  const freq = new Map();
+  // Match within a line only ([ \t] not \s, which would span newlines and glue a
+  // heading onto the name below it). Leading stopwords are stripped rather than
+  // rejecting the phrase, so "At Acme Analytics" and "Acme Analytics" count as one.
+  for(const m of jd.matchAll(/\b([A-Z][A-Za-z&.'-]+(?:[ \t]+[A-Z][A-Za-z&.'-]+){0,2})\b/g)){
+    let words = m[1].trim().split(/[ \t]+/);
+    while(words.length && stop.has(words[0])) words.shift();
+    while(words.length && stop.has(words[words.length-1])) words.pop();
+    const t = words.join(" ");
+    if(!t || stop.has(t) || t.length<3 || t.length>40) continue;
+    freq.set(t, (freq.get(t)||0)+1);
+  }
+  const best = [...freq.entries()].filter(([,n])=>n>=3).sort((a,b)=>b[1]-a[1])[0];
+  if(best) return tidyCompany(best[0]);
+
+  // 6 — nothing in the prose: fall back to the ATS slug held back at step 3
+  return slug || "";
+}
+
+function tidyCompany(c){
+  let s = c.replace(/\s{2,}/g," ")
+           .replace(/\s*[|·–—-]\s*(?:careers?|jobs?|apply|hiring).*$/i,"");
+  // Drop a legal suffix only when a real name survives it: "Acme Ltd" → "Acme",
+  // but "Ledger Corp" keeps Corp rather than collapsing to a bare word.
+  const stripped = s.replace(/\s+(inc\.?|ltd\.?|limited|llp|llc|corp\.?|corporation|co\.)\s*$/i,"");
+  if(stripped.trim().split(/\s+/).length >= 2) s = stripped;
+  return s.replace(/[.,;:]\s*$/,"").trim().slice(0,60);
+}
+
+/* When the posting went live. Two shapes in the wild:
+     absolute — "Posted Date: 2026-06-11", "Posted on June 11, 2026"
+     relative — "Posted 5 days ago", "Posted 30+ Days Ago", "Posted yesterday"
+   Relative forms are resolved against today and flagged approximate, because
+   "30+ days" could be 31 or 200 — the distinction matters when judging staleness.
+   Aggregators (LinkedIn, Indeed) show the *refresh* date rather than the original,
+   so a date read off one of those is flagged as unreliable too. */
+function extractPostedDate(jd, grab){
+  const soft = aggregatorRefresh(jd) ? "refresh" : "";
+  const LABEL = String.raw`(?:posted|date\s*posted|posted\s*date|first\s*posted|published|publish\s*date|listed)`;
+  const abs = grab(new RegExp(String.raw`${LABEL}\s*(?:date)?\s*[:\-–]?\s*(?:on\s+)?((?:${MONTHS})\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+(?:${MONTHS})\s+\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})`,"i"));
+  if(abs){
+    const d = parseDate(abs);
+    if(d) return {date:d, approx:soft};
+  }
+
+  const iso = n => { const d=new Date(); d.setDate(d.getDate()-n); return d.toISOString().slice(0,10); };
+
+  // "Posted today" / "Posted yesterday"
+  const word = jd.match(new RegExp(LABEL+String.raw`\s*[:\-–]?\s*(today|yesterday)\b`,"i"));
+  if(word) return {date: iso(word[1].toLowerCase()==="today" ? 0 : 1), approx: soft};
+
+  // "Posted 5 days ago" / "30+ Days Ago" / "2 weeks ago". The bare form without
+  // a "posted" label is accepted too — LinkedIn writes "· 5 days ago ·".
+  const rel = jd.match(new RegExp(LABEL+String.raw`\s*[:\-–]?\s*(\d{1,3})\s*(\+?)\s*(day|week|month)s?\s+ago\b`,"i"))
+           || jd.match(/\b(\d{1,3})\s*(\+?)\s*(day|week|month)s?\s+ago\b/i);
+  if(!rel) return {date:"", approx:""};
+
+  const num  = parseInt(rel[1],10);
+  const plus = rel[2]==="+";
+  const unit = rel[3].toLowerCase();
+  if(!Number.isFinite(num)) return {date:"", approx:""};
+  const days = num * (unit.startsWith("week") ? 7 : unit.startsWith("month") ? 30 : 1);
+  // "30+ days ago" is a floor, not a date: record the floor and say so. A plain
+  // "5 days ago" is exact enough to trust; only the month unit is coarse.
+  const approx = plus ? "atleast" : (soft || (unit.startsWith("month") ? "approx" : ""));
+  return {date: iso(days), approx};
+}
+function aggregatorRefresh(jd){
+  return /linkedin\.com|·\s*\d+\s*applicants|easy apply|indeed\.com|apply on indeed/i.test(jd);
+}
+
+/* Pull structured fields out of a job description. Pure: returns what it found
+   and lets the caller decide what to write. Shared by the Capture form and the
+   record dialog so the two can never drift apart. */
+function extractFields(jd){
+  const out = {};
+  const lines = jd.split("\n").map(l=>l.trim()).filter(Boolean);
+  const grab = (re,src=jd)=>{ const m = src.match(re); return m ? (m[1]||"").trim() : ""; };
+  const put = (key,val)=>{ if(val) out[key]=val; };
+
+  {
+    let r = grab(new RegExp(String.raw`(?:job\s*title|position(?:\s*title)?|role|title|vacancy|competition)\s*[:\-–]\s*(.+)`,"i"));
+    if(!r){
+      // first line that looks like a title, not a company banner or a URL
+      r = lines.find(l=>l.length>3 && l.length<95 && !/^https?:/i.test(l) && !JUNK.test(l)) || "";
+    }
+    r = r.replace(/\s{2,}/g," ").replace(/\s*[|·–-]\s*(careers?|jobs?|apply).*$/i,"").trim();
+    put("role", r.slice(0,95));
+  }
+  put("company", extractCompany(jd, lines, grab));
+  {
+    let l = grab(/(?:location|based in|office|work location|city)\s*[:\-–]\s*(.+)/i)
+      || grab(/\b((?:Toronto|Ottawa|Vancouver|Montr[eé]al|Calgary|Kingston|Waterloo|Edmonton|Halifax|Winnipeg|Mississauga|Hamilton|London|Guelph|Kitchener|Québec City|Victoria|Saskatoon|Regina|St\. John's|Fredericton|Charlottetown|Whitehorse|Yellowknife|Iqaluit|New York|Washington|Chicago|Boston|Sydney|Melbourne|Singapore|Hong Kong|Dubai)(?:\s*,\s*[A-Z]{2,3}\b)?)/i)
+      || grab(/\b(fully\s+remote|remote(?:\s*[-–]\s*canada)?|hybrid|on[- ]site)\b/i);
+    l = l.replace(/\s{2,}/g," ").slice(0,60);
+    // LinkedIn writes "Toronto, ON · 5 days ago · 57 applicants" — keep the place only
+    l = l.split("·")[0].trim();
+    // pick up a separate Hybrid/Remote line and append it
+    const mode = grab(/^(hybrid|remote|on[- ]?site)$/im);
+    if(mode && l && !new RegExp(mode,"i").test(l)) l += ` · ${mode.replace(/^./,c=>c.toUpperCase())}`;
+    put("loc", l);
+  }
+  {
+    let s = grab(/(\$\s?[\d,]{4,}(?:\.\d{2})?\s*(?:[–\-—]|to)\s*\$?\s?[\d,]{4,}(?:\.\d{2})?)/)
+         || grab(/(?:salary|compensation|pay|rate)\s*(?:range)?\s*[:\-–]\s*([^\n]{4,60})/i)
+         || grab(/(\$\s?[\d,]{5,}(?:\.\d{2})?(?:\s*per\s*(?:year|annum|hour))?)/i);
+    put("salary", s.replace(/\s{2,}/g," ").trim());
+  }
+  {
+    const d = grab(new RegExp(String.raw`(?:closing date|close date|deadline|applications? close|apply by|closes on|must be received by|posting expires?)\s*[:\-–]?\s*((?:${MONTHS})\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+(?:${MONTHS})\s+\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})`,"i"));
+    put("deadline", parseDate(d));
+  }
+  {
+    // When the posting went up. Distinct from the deadline and worth capturing:
+    // a role first listed 70 days ago is a different prospect from one listed
+    // yesterday, and nothing else in the record can tell them apart later.
+    const posted = extractPostedDate(jd, grab);
+    if(posted.date) put("posted", posted.date);
+    if(posted.approx) out.postedApprox = posted.approx;
+  }
+  // Requisition / competition number — worth keeping, government postings key off it
+  const req = grab(/(?:requisition|req(?:uisition)?\.?\s*(?:id|no|number|#)|competition\s*(?:no|number|#)?|job\s*(?:id|code)|posting\s*(?:id|number))\s*[:\-–#]?\s*([A-Z0-9][A-Z0-9\-\/]{2,20})/i);
+  put("reqid", req);
+  // URL sometimes rides along in the pasted text
+  put("url", grab(/(https?:\/\/[^\s"'<>]{10,})/));
+
+  // Source: inferred from the shape of the paste
+  const src = /easy apply|·\s*\d+\s*applicants|promoted by hirer|linkedin\.com/i.test(jd) ? "LinkedIn"
+    : /indeed\.com|apply on indeed/i.test(jd) ? "Indeed"
+    : /gojobs\.gov\.on\.ca|canada\.ca\/en\/services\/jobs|competition\s*(?:no|number|#)/i.test(jd) ? "Government portal"
+    : "";
+  if(src) out.source = src;
+
+  return out;
+}
+
+const FIELD_LABEL = {role:"role",company:"company",loc:"location",salary:"salary",
+  deadline:"deadline",reqid:"req ID",posted:"posted date",url:"URL",source:"source"};
+
+/* What autofill last guessed for the company, so that saving a different value
+   can be recognised as a correction worth learning rather than a fresh entry. */
+let guessedCompany = "";
+/* Caveat flag from the last autofill, carried onto the record it creates. */
+let lastPostedApprox = "";
+
+/* A posting date derived from "30+ days ago" is a floor, and one read off
+   LinkedIn or Indeed is a refresh rather than the original listing. Both are
+   worth stating next to the field: a date that looks precise but is not will
+   otherwise quietly mislead the staleness judgement later. */
+function showPostedCaveat(sel, approx, date){
+  const el=$(sel); if(!el) return;
+  el.textContent = !date ? ""
+    : approx==="atleast" ? "— at least this old, could be older"
+    : approx==="refresh" ? "— aggregator refresh date, not the original"
+    : approx==="approx"  ? "— approximate"
+    : "";
+}
+/* Age in days, or null when the posting date is unknown. */
+function postedAge(a){
+  if(!a || !a.posted) return null;
+  const d = Date.parse(a.posted+"T00:00:00");
+  return isNaN(d) ? null : Math.floor((Date.now()-d)/86400000);
+}
+
+/* ---------- scheduled calls and interviews ---------- */
+const isFuture = when => { const t=Date.parse(when); return !isNaN(t) && t > Date.now(); };
+/* Hours until a booked event; negative once it has passed, null if none set. */
+function hoursUntil(when){
+  const t=Date.parse(when); return isNaN(t) ? null : (t-Date.now())/36e5;
+}
+/* Which funnel stage a booked event represents once it has happened. */
+function stageForKind(kind){
+  if(kind==="Screening call" || kind==="Phone Screen") return "Phone Screen";
+  if(kind==="Final Round") return "Final Round";
+  if(kind==="Interview" || kind==="Case study" || kind==="Technical") return "Interview";
+  return "Phone Screen";
+}
+/* Once a booked call is in the past the record should reflect that it happened,
+   not that it is still upcoming. Only advances forward, and only from Scheduled
+   — a status the user moved on by hand is never rewound. */
+function applyDueEvent(a){
+  if(!a.when || a.status!=="Scheduled") return false;
+  const h=hoursUntil(a.when);
+  if(h===null || h > 0) return false;
+  const stage=stageForKind(a.whenKind);
+  a.status=stage;
+  a.history=a.history||[];
+  a.history.push({status:stage, date:today()});
+  a.prepped="";                       // a fresh round needs fresh prep
+  a.when="";                          // consumed; the next booking replaces it
+  return true;
+}
+/* Sweep every record on load so dates that passed while the app was closed are
+   reflected without needing each one opened. */
+function applyAllDueEvents(){
+  let n=0; DB.apps.forEach(a=>{ if(applyDueEvent(a)) n++; });
+  if(n){ save(); renderTable(); }
+  return n;
+}
+function showWhenNote(a){
+  const el=$("#d_whenNote"); if(!el) return;
+  const h=hoursUntil(a.when);
+  if(h===null){ el.textContent=""; return; }
+  if(h<0){ el.textContent="— already passed"; return; }
+  el.textContent = h<24 ? `— in ${Math.round(h)}h` : `— in ${Math.round(h/24)}d`;
+}
+
+/* Capture form. Overwrites its own earlier guesses, protects hand edits. */
+function autofill(){
+  const raw = $("#c_jd").value;
+  if(!raw.trim()) return toast("Paste a job description first");
+  const jd = cleanPaste(raw);
+  if(jd !== raw) $("#c_jd").value = jd;
+
+  const got = extractFields(jd);
+  const found=[], kept=[];
+  for(const key in got){
+    const id = key==="source" ? "c_source" : "c_"+key;
+    const el = $("#"+id); if(!el) continue;
+    if(touched.has(id) && el.value.trim()){ kept.push(FIELD_LABEL[key]); continue; }
+    el.value = got[key]; found.push(FIELD_LABEL[key]);
+  }
+  // Remember the guess so a later hand-correction can be spotted and learned
+  guessedCompany = got.company || "";
+  lastPostedApprox = got.postedApprox || "";
+  showPostedCaveat("#c_postedNote", got.postedApprox, got.posted);
+  let msg = found.length ? `Filled ${found.join(", ")}` : "Nothing found — fill in manually";
+  if(kept.length) msg += ` · kept your ${kept.join(", ")}`;
+  // The company is the one field with no reliable fallback: plenty of postings
+  // never name the employer in the text at all. Say so rather than leaving a
+  // blank the user only notices later in the tracker.
+  if(!$("#c_company").value.trim()) msg += " · company not named in the posting — add it by hand";
+  toast(msg);
+}
+
+function profileText(){
+  const p = DB.profile||{};
+  if(!p.resume && !p.name) return "[No profile saved yet — go to the Profile tab and paste your résumé. Until then, ask me for my background before assessing fit.]";
+  return [
+    p.name    ? `Name: ${p.name}` : "",
+    p.status  ? `Current status: ${p.status}` : "",
+    p.loc     ? `Location / eligibility: ${p.loc}` : "",
+    p.target  ? `Target roles: ${p.target}` : "",
+    p.resume  ? `\n### Résumé\n${p.resume}` : "",
+    p.strengths ? `\n### Strengths I want emphasised\n${p.strengths}` : "",
+    p.gaps    ? `\n### Known gaps\n${p.gaps}` : "",
+    p.voice   ? `\n### Cover-letter voice and constraints\n${p.voice}` : ""
+  ].filter(Boolean).join("\n");
+}
+
+function buildPrompt(app, wantCL){
+  return (DB.tpl||DEFAULT_TPL)
+    .replace(/\{\{PROFILE\}\}/g, profileText())
+    .replace(/\{\{COMPANY\}\}/g, app.company || "[not specified]")
+    .replace(/\{\{ROLE\}\}/g, app.role || "[not specified]")
+    .replace(/\{\{JD\}\}/g, app.jd || "")
+    .replace(/\{\{COVERLETTER\}\}/g, wantCL ? CL_BLOCK : CL_SKIP);
+}
+/* Everything I know about this employer that is NOT in the posting: how their
+   rounds are run, what they have already asked me, what people told me in coffee
+   chats. This is first-hand and beats any general prior, so it goes into the
+   prompt as its own clearly-labelled section. */
+function intelText(app){
+  const i = app.intel || {};
+  const rounds = (app.rounds||[]).filter(r=>r.notes||r.questions);
+  const parts = [];
+
+  if(i.format) parts.push(`### How this employer runs interviews\n${i.format}`);
+
+  if(rounds.length){
+    parts.push("### Rounds I have already had with them\n" + rounds.map((r,n)=>{
+      const head = `**${r.stage||"Round "+(n+1)}**${r.date?` — ${r.date}`:""}${r.who?` · with ${r.who}`:""}`;
+      const q = r.questions ? `\nQuestions they asked:\n${r.questions}` : "";
+      const nt = r.notes ? `\nHow it went / what I noticed:\n${r.notes}` : "";
+      return head + q + nt;
+    }).join("\n\n"));
+  }
+
+  if(i.questions) parts.push(`### Questions I expect or have been warned about\n${i.questions}`);
+  if(i.coffee)    parts.push(`### From coffee chats and people I have spoken to\n${i.coffee}`);
+  if(i.research)  parts.push(`### Company and team research\n${i.research}`);
+  if(i.people)    parts.push(`### Who I am meeting\n${i.people}`);
+  if(i.concerns)  parts.push(`### What I am worried about\n${i.concerns}`);
+
+  if(!parts.length) return "";
+  return `\n## What I know beyond the posting
+Treat this as first-hand intelligence about this specific employer. It outranks general assumptions about how a role like this is usually interviewed. Do not repeat it back to me — use it to shape what you predict and what you drill me on.
+
+${parts.join("\n\n")}`;
+}
+
+function buildInterview(app){
+  return INTERVIEW_TPL
+    .replace(/\{\{PROFILE\}\}/g, profileText())
+    .replace(/\{\{COMPANY\}\}/g, app.company || "[not specified]")
+    .replace(/\{\{ROLE\}\}/g, app.role || "[not specified]")
+    .replace(/\{\{STAGE\}\}/g, app.status || "Interview")
+    .replace(/\{\{JD\}\}/g, app.jd || "")
+    .replace(/\{\{ASSESSMENT\}\}/g, app.assess
+      ? `## The fit assessment I already have\nThis is what came out of the earlier fit review — use it, especially the weak points, to focus the prep.\n\n${app.assess}`
+      : "")
+    .replace(/\{\{INTEL\}\}/g, intelText(app));
+}
+function buildShort(app){
+  return `Assess my fit for this role and give me a score out of 10, my three biggest gaps, and a realistic estimate of my interview odds. Be blunt.
+
+## About me
+${profileText()}
+
+## ${app.role||""} at ${app.company||""}
+${app.jd||""}`;
+}
+
+$("#btnAutofill").onclick = autofill;
+$("#btnCleanOnly").onclick = ()=>{
+  const raw=$("#c_jd").value; if(!raw.trim()) return toast("Nothing to clean");
+  const c=cleanPaste(raw); $("#c_jd").value=c;
+  const saved=raw.length-c.length;
+  toast(saved>0 ? `Removed ${saved} characters of page junk` : "Already clean");
+};
+function clearCapture(){
+  CAPTURE_FIELDS.forEach(i=>$("#"+i).value="");
+  $("#c_source").value="LinkedIn";
+  $("#c_priority").value="Medium";
+  $("#c_wantCL").checked=true;
+  $("#promptCard").style.display="none";
+  $("#decideCard").style.display="none";
+  $("#c_fit").value=""; $("#c_assess").value=""; $("#decideMsg").textContent="";
+  $("#c_postedNote").textContent=""; lastPostedApprox="";
+  draft=null;
+  if(typeof touched!=="undefined") touched.clear();  // a cleared form has no hand edits
+  $("#c_jd").focus();
+}
+$("#btnClear").onclick = ()=>{ clearCapture(); toast("Cleared"); };
+
+/* The posting currently under consideration. Held in memory only — it becomes a
+   tracker record when "Add to tracker" is pressed, and a "Passed" record when
+   discarded. Generating a prompt on its own writes nothing, so pasting a
+   posting purely to read Claude's assessment never clutters the tracker. */
+let draft = null;
+
+function readCaptureForm(){
+  return {
+    id: uid(),
+    company: $("#c_company").value.trim() || "(unnamed)",
+    role: $("#c_role").value.trim() || "(untitled role)",
+    loc: $("#c_loc").value.trim(),
+    source: $("#c_source").value,
+    url: $("#c_url").value.trim(),
+    deadline: $("#c_deadline").value,
+    salary: $("#c_salary").value.trim(),
+    reqid: $("#c_reqid").value.trim(),
+    posted: $("#c_posted").value,
+    postedApprox: lastPostedApprox,
+    priority: $("#c_priority").value,
+    jd: $("#c_jd").value.trim(),
+    status:"Interested", fit:"", assess:"", notes:"", cl:"", prepped:"",
+    dateAdded: today(), dateApplied:"", lastUpdate: today(),
+    history:[{status:"Interested", date:today()}]
+  };
+}
+
+$("#btnGen").onclick = ()=>{
+  const jd = $("#c_jd").value.trim();
+  if(!jd) return toast("Paste a job description first");
+  draft = readCaptureForm();
+  const p = buildPrompt(draft, $("#c_wantCL").checked);
+  $("#promptOut").value = p;
+  $("#promptCard").style.display="block";
+  // Carry the capture-form priority across so the decision card starts sensible
+  $("#c_priority2").value = draft.priority;
+  $("#c_status").value = "Interested";
+  $("#decideMsg").textContent = "";
+  $("#decideCard").style.display="block";
+  $("#promptCard").scrollIntoView({behavior:"smooth",block:"start"});
+  $("#btnCopyShort").onclick = ()=>copy(buildShort(draft));
+  $("#btnDl").onclick = ()=>download(`prompt_${draft.company.replace(/\W+/g,"_")}.txt`, p, "text/plain");
+  toast("Prompt ready — nothing saved yet");
+};
+
+/* Commit the draft. `keep` false files it as a passed-over role instead, so the
+   analytics can still tell "never considered" apart from "considered and declined". */
+function commitDraft(keep){
+  if(!draft){ $("#decideMsg").textContent="Generate a prompt first."; return; }
+  // Re-read the form: the fields may have been corrected while reading Claude's reply.
+  const latest = readCaptureForm();
+  Object.assign(draft, latest, {id: draft.id, dateAdded: draft.dateAdded});
+  draft.fit    = $("#c_fit").value.trim();
+  draft.assess = $("#c_assess").value.trim();
+  draft.priority = $("#c_priority2").value;
+  draft.status = keep ? $("#c_status").value : "Dropped";
+  draft.lastUpdate = today();
+  draft.history = [{status: draft.status, date: today()}];
+  if(draft.status==="Applied") draft.dateApplied = today();
+  // A company name that differs from the guess is a correction — remember it
+  if(draft.company && draft.company!=="(unnamed)" && draft.company!==guessedCompany)
+    learnAlias(draft.jd, draft.company);
+  DB.apps.push(draft); save();
+  const what = keep ? `Added ${draft.company} as ${draft.status}` : `Logged ${draft.company} as passed over`;
+  draft = null;
+  clearCapture(); renderHeader(); renderTable(); toast(what);
+}
+$("#btnKeep").onclick    = ()=>commitDraft(true);
+$("#btnDiscard").onclick = ()=>{
+  if(!draft){ $("#decideMsg").textContent="Generate a prompt first."; return; }
+  if(!confirm(`Log "${draft.company} — ${draft.role}" as passed over? It stays in the tracker as Dropped so the analytics can see it.`)) return;
+  commitDraft(false);
+};
+function copy(text){
+  navigator.clipboard.writeText(text).then(()=>toast("Copied to clipboard"),()=>{
+    const ta=$("#promptOut"); ta.select(); document.execCommand("copy"); toast("Copied");
+  });
+}
+$("#btnCopy").onclick = ()=>copy($("#promptOut").value);
+
+/* ============================================================
+   TRACKER
+   ============================================================ */
+STATUSES.forEach(s=>{
+  $("#fstatus").insertAdjacentHTML("beforeend",`<option>${s}</option>`);
+  $("#d_status").insertAdjacentHTML("beforeend",`<option>${s}</option>`);
+  // Capture-decision picker: only the states a brand-new record can sensibly start in
+  if(["Interested","Applied"].includes(s))
+    $("#c_status").insertAdjacentHTML("beforeend",`<option>${s}</option>`);
+});
+$$("#tbl th[data-s]").forEach(th=>th.onclick=()=>{
+  const k=th.dataset.s; sortDir = (sortKey===k) ? -sortDir : 1; sortKey=k; renderTable();
+});
+["q","fstatus","fpri"].forEach(i=>$("#"+i).oninput=renderTable);
+let dueOnly=false;
+$("#btnDeadlines").onclick=e=>{ dueOnly=!dueOnly; e.target.classList.toggle("on");
+  e.target.textContent = dueOnly?"Showing due soon":"Due soon"; renderTable(); };
+
+function pill(status){
+  const v = STATUS_COLOR[status]||"--muted";
+  return `<span class="pill" style="background:var(${v});color:#fff">${esc(status)}</span>`;
+}
+
+/* ---------- follow-up nudges ----------
+   Turns the tracker into a to-do list. Each rule returns the applications that
+   need an action today, with the action spelled out. Ordered most urgent first. */
+const daysBetween = (a,b)=> Math.round((new Date(b)-new Date(a))/864e5);
+const daysAgo = d => d ? daysBetween(d, today()) : null;
+const daysUntil = d => d ? daysBetween(today(), d) : null;
+
+function nudges(){
+  const out=[];
+
+  /* One reminder for the whole tracker, not per application. Only nags when a
+     connected folder is not already keeping an off-browser copy: with the
+     folder writing on every change there is nothing left to lose, so the
+     reminder would be noise. */
+  if(DB.apps.length){
+    const folderCovering = !!backupDir;
+    const last = DB.lastExport ? daysAgo(DB.lastExport) : null;
+    if(!folderCovering && (last===null || last>=14))
+      out.push({backup:true, urgency: 6,
+        why: last===null ? "No backup ever exported"
+                         : `Last backup ${last}d ago`,
+        act: "Export a .json backup"});
+  }
+
+  DB.apps.forEach(a=>{
+    const since = daysAgo(a.lastUpdate);
+    const til   = daysUntil(a.deadline);
+
+    /* A booked call outranks everything else on the list — it has a fixed time
+       and preparation cannot be deferred. Urgency goes negative so these sort
+       above the deadline rules below. */
+    const h = hoursUntil(a.when);
+    if(h!==null && h>0 && h<=24*7){
+      const when = h<1  ? `in ${Math.round(h*60)} min`
+                 : h<24 ? `in ${Math.round(h)}h`
+                 : `in ${Math.round(h/24)}d`;
+      const label = a.whenKind || "Call";
+      out.push({a, urgency: h<=48 ? -2 : -1,
+        why: `${label} ${when} — ${new Date(a.when).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}`,
+        act: a.prepped ? "Review your prep" : "Generate interview prep"});
+    }
+
+    /* Presumed rejections. Flagged rather than applied: a status the user never
+       confirmed is not a fact, and recruiters do occasionally resurface. The
+       two clocks differ because silence after engagement is a faster signal
+       than silence after an application nobody acknowledged. */
+    if(a.status==="Applied"){
+      const applied = daysAgo(a.dateApplied);
+      if(applied!==null && applied>=60)
+        out.push({a, urgency: 7, presumeReject:true,
+          why:`Applied ${applied}d ago, never heard back`, act:"Mark rejected — no response"});
+    } else if(ENGAGED.includes(a.status) && since!==null && since>=30 && !a.when){
+      out.push({a, urgency: 7, presumeReject:true,
+        why:`${a.status} — silent for ${since}d`, act:"Mark rejected — no response"});
+    }
+
+    // Deadline approaching but not yet applied
+    if(a.status==="Interested" && til!==null && til>=0 && til<=7)
+      out.push({a, urgency: til<=2?0:1,
+        why: til===0?"Closes today":til===1?"Closes tomorrow":`Closes in ${til} days`,
+        act: "Apply or drop it"});
+
+    // Deadline already passed, still sitting as Interested
+    else if(a.status==="Interested" && til!==null && til<0)
+      out.push({a, urgency: 5, why:`Deadline passed ${-til}d ago`, act:"Mark as Dropped"});
+
+    // Saved but never acted on
+    else if(a.status==="Interested" && since>=7)
+      out.push({a, urgency: 4, why:`Saved ${since}d ago, no action`, act:"Apply or drop it"});
+
+    // Applied, gone quiet — chase it
+    if(a.status==="Applied" && since>=14)
+      out.push({a, urgency: since>=28?2:3,
+        why:`No update in ${since}d`,
+        act: since>=28 ? "Chase or write it off" : "Send a follow-up"});
+
+    // Mid-process and quiet: worse, because you were in play
+    if(["Phone Screen","Interview","Final Round"].includes(a.status) && since>=7)
+      out.push({a, urgency: 1, why:`${a.status} — quiet for ${since}d`, act:"Follow up with the recruiter"});
+
+    // Interviewing but no prep prompt generated yet
+    if(["Phone Screen","Interview","Final Round"].includes(a.status) && !a.prepped)
+      out.push({a, urgency: 0, why:`${a.status} coming up`, act:"Generate interview prep"});
+
+    // Reached a round but never wrote down what they asked — do it while it is fresh
+    if(["Phone Screen","Interview","Final Round"].includes(a.status)
+       && !(a.rounds||[]).some(r=>r.questions) && since>=1 && since<=10)
+      out.push({a, urgency: 2, why:`${a.status} ${since}d ago, nothing logged`,
+        act:"Log what they asked"});
+
+    // Applied but the fit score never made it back in
+    if(a.fit==="" && !["Interested","Dropped"].includes(a.status) && since>=3)
+      out.push({a, urgency: 6, why:"No fit score recorded", act:"Paste Claude's score in"});
+
+    // Still only "Interested" on a posting that was already old when captured.
+    // Roles this stale are often filled or ghosts, so it is worth either moving
+    // or dropping rather than leaving them to age quietly in the list.
+    const age = postedAge(a);
+    if(a.status==="Interested" && age!==null && age>=60)
+      out.push({a, urgency: 5,
+        why:`Posted ${age}d ago${a.postedApprox==="atleast"?"+":""} — likely filled`,
+        act:"Apply now or drop it"});
+  });
+  return out.sort((x,y)=>x.urgency-y.urgency);
+}
+
+function renderToday(){
+  const n = nudges();
+  $("#todayCard").style.display = n.length ? "block" : "none";
+  const presumed = n.filter(x=>x.presumeReject).length;
+  const btn=$("#btnCloseAll");
+  if(btn){
+    btn.style.display = presumed>1 ? "" : "none";
+    btn.textContent = `Close all ${presumed} presumed rejections`;
+  }
+  if(!n.length) return;
+  const colour = u => u<=1 ? "--bad" : u<=3 ? "--warn" : "--muted";
+  $("#todayList").innerHTML = n.slice(0,12).map(({a,why,act,urgency,presumeReject,backup})=>
+    backup
+    ? `<div class="nudge">
+        <span class="dot" style="background:var(${colour(urgency)})"></span>
+        <div style="min-width:0">
+          <div><b>Back up your tracker</b></div>
+          <div class="hint">${esc(why)} · ${DB.apps.length} applications only exist in this browser</div>
+        </div>
+        <div class="hint" style="text-align:right;white-space:nowrap">${esc(act)}</div>
+        <button class="btn ghost sm" id="nudgeBackup">Export now</button>
+      </div>`
+    : `<div class="nudge">
+      <span class="dot" style="background:var(${colour(urgency)})"></span>
+      <div style="min-width:0">
+        <div><b>${esc(a.company)}</b> · ${esc(a.role)}</div>
+        <div class="hint">${esc(why)}</div>
+      </div>
+      <div class="hint" style="text-align:right;white-space:nowrap">${esc(act)}</div>
+      ${presumeReject
+        ? `<button class="btn ghost sm" data-reject="${a.id}" style="color:var(--bad)">Close it</button>`
+        : ""}
+      <button class="btn ghost sm" data-open="${a.id}">Open</button>
+    </div>`).join("")
+    + (n.length>12 ? `<div class="hint" style="margin-top:8px">+${n.length-12} more</div>` : "");
+  const nb=$("#nudgeBackup"); if(nb) nb.onclick=()=>$("#btnJson").click();
+  $$("#todayList [data-open]").forEach(b=>b.onclick=()=>openRec(b.dataset.open));
+  $$("#todayList [data-reject]").forEach(b=>b.onclick=()=>{
+    const a=DB.apps.find(x=>x.id===b.dataset.reject); if(!a) return;
+    a.status="Rejected — no response";
+    a.history=(a.history||[]).concat({status:a.status, date:today()});
+    a.lastUpdate=today(); save(); renderTable(); renderToday(); renderHeader();
+    toast(`${a.company} closed`);
+  });
+}
+/* Close every presumed rejection at once — the common case is a batch of them
+   after a quiet fortnight, and confirming one by one is busywork. */
+function closeAllPresumed(){
+  const list = nudges().filter(n=>n.presumeReject).map(n=>n.a);
+  if(!list.length) return toast("Nothing to close");
+  if(!confirm(`Mark ${list.length} application${list.length>1?"s":""} as rejected — no response?\n\n`
+    + list.slice(0,8).map(a=>`· ${a.company} — ${a.role}`).join("\n")
+    + (list.length>8?`\n…and ${list.length-8} more`:""))) return;
+  list.forEach(a=>{
+    a.status="Rejected — no response";
+    a.history=(a.history||[]).concat({status:a.status, date:today()});
+    a.lastUpdate=today();
+  });
+  save(); renderTable(); renderToday(); renderHeader();
+  toast(`Closed ${list.length}`);
+}
+function renderTable(){
+  const q = $("#q").value.toLowerCase(), fs=$("#fstatus").value, fp=$("#fpri").value;
+  let rows = DB.apps.filter(a=>{
+    if(fs && a.status!==fs) return false;
+    if(fp && a.priority!==fp) return false;
+    if(dueOnly){
+      if(!a.deadline) return false;
+      const d=(new Date(a.deadline)-new Date())/864e5; if(d<0||d>14) return false;
+    }
+    if(q){ const blob=[a.company,a.role,a.notes,a.loc,a.source].join(" ").toLowerCase();
+      if(!blob.includes(q)) return false; }
+    return true;
+  });
+  rows.sort((a,b)=>{
+    let x=a[sortKey]??"", y=b[sortKey]??"";
+    if(sortKey==="status"){ x=STATUSES.indexOf(x); y=STATUSES.indexOf(y); }
+    if(sortKey==="fit"){ x=+x||0; y=+y||0; }
+    return (x>y?1:x<y?-1:0)*sortDir;
+  });
+  $("#tbody").innerHTML = rows.map(a=>{
+    let dl="—";
+    if(a.deadline){
+      const d=Math.ceil((new Date(a.deadline)-new Date())/864e5);
+      const col = d<0?"--muted": d<=3?"--bad": d<=7?"--warn":"--ink";
+      dl=`<span style="color:var(${col})">${a.deadline}${d>=0&&d<=14?` <b>(${d}d)</b>`:""}</span>`;
+    }
+    return `<tr data-id="${a.id}">
+      <td class="co">${esc(a.company)}</td>
+      <td>${esc(a.role)}${a.loc?`<div class="hint">${esc(a.loc)}</div>`:""}</td>
+      <td>${pill(a.status)}</td>
+      <td>${a.fit?`<b>${a.fit}</b>/10`:'<span class="hint">—</span>'}</td>
+      <td>${esc(a.priority||"")}</td>
+      <td>${dl}</td>
+      <td class="hint">${a.dateAdded||""}</td>
+      <td class="hint">${a.lastUpdate||""}</td>
+      <td><button class="btn ghost sm" data-open="${a.id}">Open</button></td>
+    </tr>`;
+  }).join("");
+  $("#emptyRow").style.display = rows.length?"none":"block";
+  $$("#tbody [data-open]").forEach(b=>b.onclick=()=>openRec(b.dataset.open));
+  renderToday();
+  renderHeader();
+}
+function renderHeader(){
+  const n=DB.apps.length, act=DB.apps.filter(a=>ACTIVE.includes(a.status)).length;
+  const off=DB.apps.filter(a=>a.status==="Offer").length;
+  const due=DB.apps.filter(a=>{ if(!a.deadline)return false;
+    const d=(new Date(a.deadline)-new Date())/864e5; return d>=0&&d<=7; }).length;
+  $("#hdrsub").innerHTML = n? `${n} tracked · ${act} active${off?` · <b style="color:var(--ok)">${off} offer${off>1?"s":""}</b>`:""}${due?` · <b style="color:var(--warn)">${due} closing this week</b>`:""}` : "No applications yet";
+}
+
+/* ---------- interview intel ---------- */
+const INTEL_FIELDS = ["format","questions","coffee","research","people","concerns"];
+
+/* Rounds are edited as live DOM rows and read back on save, so a half-typed
+   round is never written to storage. */
+function roundRow(r={}){
+  const rid = uid();
+  return `<div class="roundrow" data-r="${rid}">
+    <div class="grid g3" style="margin-bottom:6px">
+      <div><label>Stage</label>
+        <select data-f="stage">${["Phone Screen","Interview","Final Round","Case study","Technical","Coffee chat","Other"]
+          .map(s=>`<option${r.stage===s?" selected":""}>${s}</option>`).join("")}</select></div>
+      <div><label>Date</label><input type="date" data-f="date" value="${esc(r.date||"")}"></div>
+      <div><label>Who</label><input data-f="who" value="${esc(r.who||"")}" placeholder="Name, title"></div>
+    </div>
+    <label>Questions they asked</label>
+    <textarea data-f="questions" rows="3" placeholder="One per line. Write them down straight after — you will forget the wording within a day.">${esc(r.questions||"")}</textarea>
+    <div style="margin-top:6px"><label>How it went / what you noticed</label>
+      <textarea data-f="notes" rows="2" placeholder="What they pushed on, what landed badly, anything they revealed about the next round.">${esc(r.notes||"")}</textarea></div>
+    <div class="row" style="margin-top:6px;justify-content:flex-end">
+      <button class="btn ghost sm" data-delround="${rid}" style="color:var(--bad)">Remove round</button>
+    </div>
+  </div>`;
+}
+function bindRoundDeletes(){
+  $$("#i_rounds [data-delround]").forEach(b=>b.onclick=()=>{
+    b.closest(".roundrow").remove(); updateIntelCount();
+    flushRec();   // removing a row fires no input event, so persist it explicitly
+  });
+}
+function readRounds(){
+  return $$("#i_rounds .roundrow").map(row=>{
+    const o={};
+    row.querySelectorAll("[data-f]").forEach(el=>o[el.dataset.f]=el.value.trim());
+    return o;
+  }).filter(r=>r.questions||r.notes||r.who||r.date);
+}
+function updateIntelCount(){
+  const filled = INTEL_FIELDS.filter(f=>$("#i_"+f).value.trim()).length;
+  const rounds = $$("#i_rounds .roundrow").length;
+  const bits=[];
+  if(filled) bits.push(`${filled} note${filled>1?"s":""}`);
+  if(rounds) bits.push(`${rounds} round${rounds>1?"s":""}`);
+  $("#intelCount").textContent = bits.length ? `· ${bits.join(", ")}` : "· nothing yet";
+}
+$("#i_addRound").onclick=()=>{
+  $("#i_rounds").insertAdjacentHTML("beforeend", roundRow({stage:"Interview",date:today()}));
+  bindRoundDeletes(); updateIntelCount();
+};
+INTEL_FIELDS.forEach(f=>$("#i_"+f).addEventListener("input", updateIntelCount));
+
+/* ---------- record dialog ---------- */
+const dlg=$("#dlg");
+function openRec(id){
+  const a=DB.apps.find(x=>x.id===id); if(!a) return; editingId=id;
+  // Populating the form fires input/change events; hold autosave off until done
+  // so loading a record cannot log a status change or bump lastUpdate.
+  loadingRec = true;
+  $("#dlgTitle").textContent = `${a.company} — ${a.role}`;
+  for(const k in DLG_MAP) $("#"+k).value = a[DLG_MAP[k]]??"";
+  $("#d_autofillMsg").textContent = "";
+  $("#d_saveState").textContent = "Changes save automatically";
+  showWhenNote(a);
+  const intel = a.intel||{};
+  INTEL_FIELDS.forEach(f=>$("#i_"+f).value = intel[f]||"");
+  $("#i_rounds").innerHTML = (a.rounds||[]).map(roundRow).join("");
+  bindRoundDeletes(); updateIntelCount();
+  // Open the intel section automatically once they're actually interviewing
+  $("#intelWrap").open = ["Phone Screen","Interview","Final Round"].includes(a.status);
+  $("#d_hist").innerHTML = (a.history||[]).map(h=>`<div>${h.date} → ${esc(h.status)}</div>`).join("") || "No history";
+  dlg.showModal();
+  loadingRec = false;
+}
+$("#dlgClose").onclick=()=>dlg.close();
+
+/* ---------- autosave ----------
+   Every edit in the dialog is written to storage on a short debounce, so there
+   is nothing to press and nothing to lose by closing the window. The debounce
+   exists so a burst of keystrokes is one write, not one per character. */
+const DLG_MAP={d_company:"company",d_role:"role",d_status:"status",d_priority:"priority",d_loc:"loc",
+  d_source:"source",d_applied:"dateApplied",d_deadline:"deadline",d_fit:"fit",d_salary:"salary",
+  d_url:"url",d_reqid:"reqid",d_posted:"posted",d_when:"when",d_whenKind:"whenKind",d_assess:"assess",d_notes:"notes",d_cl:"cl",d_jd:"jd"};
+
+/* Suppresses autosave while openRec() is populating the form: those programmatic
+   writes are not user edits and must not stamp lastUpdate or log history. */
+let loadingRec=false;
+let saveTimer=null;
+
+function commitRec(){
+  if(loadingRec) return false;
+  const a=DB.apps.find(x=>x.id===editingId); if(!a) return false;
+  const prev=a.status, prevCompany=a.company, prevWhen=a.when;
+  for(const k in DLG_MAP) a[DLG_MAP[k]] = $("#"+k).value;
+  // Renaming the company here is the clearest correction signal there is
+  if(a.company && a.company!==prevCompany) learnAlias(a.jd, a.company.trim());
+
+  /* Booking a call is itself a response from the employer, so entering a future
+     date moves an untouched application to Scheduled rather than leaving it
+     sitting in Applied. An explicit status the user just picked always wins. */
+  if(a.when && a.when!==prevWhen && $("#d_status").value===prev){
+    if(isFuture(a.when) && ["Interested","Applied"].includes(a.status)) a.status="Scheduled";
+  }
+  applyDueEvent(a);
+  showWhenNote(a);
+  a.intel = a.intel||{};
+  INTEL_FIELDS.forEach(f=>a.intel[f] = $("#i_"+f).value.trim());
+  a.rounds = readRounds();
+  if(a.status!==prev){
+    a.history=a.history||[]; a.history.push({status:a.status,date:today()});
+    if(a.status==="Applied" && !a.dateApplied) a.dateApplied=today();
+    // New round reached — the old prep is stale, so re-nudge for a fresh one
+    if(["Phone Screen","Interview","Final Round"].includes(a.status)) a.prepped="";
+    $("#d_hist").innerHTML = (a.history||[]).map(h=>`<div>${h.date} → ${esc(h.status)}</div>`).join("") || "No history";
+  }
+  a.lastUpdate=today(); save(); renderTable();
+  return true;
+}
+
+function flushRec(){
+  clearTimeout(saveTimer); saveTimer=null;
+  if(commitRec()) showSaved();
+}
+
+function showSaved(){
+  const el=$("#d_saveState"); if(!el) return;
+  el.textContent="Saved "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  el.classList.add("on");
+  setTimeout(()=>el.classList.remove("on"), 1200);
+}
+
+function queueSave(){
+  if(loadingRec) return;
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(flushRec, 400);
+}
+
+/* Delegated so it also covers the round rows, which are created after load. */
+["input","change"].forEach(ev=>
+  $("#dlg").addEventListener(ev, e=>{
+    if(e.target.closest(".dlg-foot")) return;   // buttons are not edits
+    queueSave();
+  })
+);
+// A pending debounce must not be lost when the dialog closes or the tab goes away.
+dlg.addEventListener("close", ()=>{ if(saveTimer) flushRec(); });
+window.addEventListener("beforeunload", ()=>{ if(saveTimer) flushRec(); });
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden && saveTimer) flushRec(); });
+/* Autofill inside an existing record. Only fills fields that are currently
+   blank — a saved record's data is deliberate, so it is never overwritten. */
+$("#d_autofill").onclick=()=>{
+  const raw=$("#d_jd").value;
+  if(!raw.trim()){ $("#d_autofillMsg").textContent="Paste a job description below first."; return; }
+  const jd=cleanPaste(raw);
+  if(jd!==raw) $("#d_jd").value=jd;
+  const got=extractFields(jd);
+  const map={role:"d_role",company:"d_company",loc:"d_loc",salary:"d_salary",
+             deadline:"d_deadline",reqid:"d_reqid",posted:"d_posted",url:"d_url",source:"d_source"};
+  const filled=[], skipped=[];
+  for(const key in got){
+    const el=$("#"+map[key]); if(!el) continue;
+    if(el.value.trim()){ skipped.push(FIELD_LABEL[key]); continue; }
+    el.value=got[key]; filled.push(FIELD_LABEL[key]);
+  }
+  showPostedCaveat("#d_postedNote", got.postedApprox, got.posted);
+  $("#d_autofillMsg").textContent = filled.length
+    ? `Filled ${filled.join(", ")}${skipped.length?` · left ${skipped.join(", ")} alone`:""}.`
+    : (skipped.length ? "Everything already filled in — nothing changed." : "Nothing found in that text.");
+  if(filled.length) flushRec();
+};
+$("#d_clean").onclick=()=>{
+  const raw=$("#d_jd").value;
+  if(!raw.trim()){ $("#d_autofillMsg").textContent="Nothing to clean."; return; }
+  const c=cleanPaste(raw); $("#d_jd").value=c;
+  const saved=raw.length-c.length;
+  $("#d_autofillMsg").textContent = saved>0 ? `Removed ${saved} characters of page junk.` : "Already clean.";
+};
+$("#d_done").onclick=()=>dlg.close();   // the close handler flushes any pending write
+$("#d_del").onclick=()=>{
+  if(!confirm("Delete this application permanently?")) return;
+  // Drop the debounced write first: it would resurrect the record we just deleted.
+  clearTimeout(saveTimer); saveTimer=null;
+  const gone=editingId; editingId=null;
+  DB.apps=DB.apps.filter(x=>x.id!==gone); save(); dlg.close(); renderTable(); toast("Deleted");
+};
+$("#d_regen").onclick=()=>{
+  const a=DB.apps.find(x=>x.id===editingId); if(!a) return;
+  copy(buildPrompt(a,true));
+};
+$("#d_prep").onclick=()=>{
+  const a=DB.apps.find(x=>x.id===editingId); if(!a) return;
+  // Persist whatever intel is currently typed first, so the prompt always
+  // reflects what is on screen rather than the last save.
+  a.intel = a.intel||{};
+  INTEL_FIELDS.forEach(f=>a.intel[f] = $("#i_"+f).value.trim());
+  a.rounds = readRounds();
+  a.assess = $("#d_assess").value;
+  a.status = $("#d_status").value;
+  copy(buildInterview(a));
+  a.prepped = today(); a.lastUpdate=today(); save(); renderTable(); updateIntelCount();
+};
+
+/* ============================================================
+   ANALYTICS
+   ============================================================ */
+/* An application's stage must be read from its history, not its current status:
+   a role you interviewed for and were then rejected from still counts as a
+   response and an interview. Reading only `status` silently undercounts every
+   rate on this page. */
+function stagesOf(a){
+  return [...new Set([...(a.history||[]).map(h=>h.status), a.status])];
+}
+function everReached(a, stage){
+  const i = FUNNEL_ORDER.indexOf(stage);
+  if(i<0) return false;
+  return stagesOf(a).some(s=>{ const j=FUNNEL_ORDER.indexOf(s); return j>=0 && j>=i; });
+}
+const didRespond = a => everReached(a,"Phone Screen") || a.status==="Rejected — post-interview";
+const didInterview = a => everReached(a,"Interview");
+const didApply = a => everReached(a,"Applied") || !["Interested","Dropped"].includes(a.status);
+
+function renderAnalytics(){
+  const A=DB.apps;
+  const applied = A.filter(didApply);
+  const responded = A.filter(didRespond);
+  const interviewed = A.filter(didInterview);
+  const rate=(n,d)=> d? Math.round(n/d*100)+"%" : "—";
+
+  $("#stats").innerHTML = [
+    ["Tracked", A.length, ""],
+    ["Applied", applied.length, ""],
+    ["Active", A.filter(a=>ACTIVE.includes(a.status)).length, "--accent"],
+    ["Responses", responded.length, ""],
+    ["Response rate", rate(responded.length,applied.length), "--info"],
+    ["Interview rate", rate(interviewed.length,applied.length), "--warn"],
+    ["Offers", A.filter(a=>a.status==="Offer").length, "--ok"],
+    ["Avg fit", (()=>{ const f=A.map(a=>+a.fit).filter(Boolean);
+        return f.length? (f.reduce((s,x)=>s+x,0)/f.length).toFixed(1) : "—"; })(), ""]
+  ].map(([l,n,c])=>`<div class="stat"><div class="n"${c?` style="color:var(${c})"`:""}>${n}</div><div class="l">${l}</div></div>`).join("");
+
+  // funnel — cumulative: reached this stage or beyond, per history
+  const counts=FUNNEL_ORDER.map(s=>[s, A.filter(a=>everReached(a,s)).length]);
+  const max=Math.max(1,...counts.map(c=>c[1]));
+  $("#funnel").innerHTML = counts.map(([s,n])=>
+    `<div class="fstep"><div class="barlabel">${s}</div>
+      <div class="fbar" style="width:${Math.max(8,n/max*100)}%"><span>${n}</span></div></div>`).join("");
+  $("#funnelRates").innerHTML = counts.slice(1).map((c,i)=>
+    `${counts[i][0]} → ${c[0]}: <b>${rate(c[1],counts[i][1])}</b>`).join(" &nbsp;·&nbsp; ");
+
+  // status bars
+  const sc={}; A.forEach(a=>sc[a.status]=(sc[a.status]||0)+1);
+  const smax=Math.max(1,...Object.values(sc));
+  $("#statusBars").innerHTML = STATUSES.filter(s=>sc[s]).map(s=>
+    `<div class="barrow"><div class="barlabel">${s}</div>
+      <div class="bar" style="width:${sc[s]/smax*100}%;background:var(${STATUS_COLOR[s]})"></div>
+      <div>${sc[s]}</div></div>`).join("") || '<div class="hint">No data</div>';
+
+  // weekly spark
+  const wk={};
+  A.forEach(a=>{ const d=a.dateApplied||a.dateAdded; if(!d)return;
+    const dt=new Date(d); const y=dt.getFullYear();
+    const w=Math.floor((dt-new Date(y,0,1))/6048e5);
+    wk[`${y}-W${String(w).padStart(2,"0")}`]=(wk[`${y}-W${String(w).padStart(2,"0")}`]||0)+1; });
+  const keys=Object.keys(wk).sort().slice(-16);
+  const wmax=Math.max(1,...keys.map(k=>wk[k]));
+  $("#spark").innerHTML = keys.length? keys.map(k=>
+    `<div style="height:${wk[k]/wmax*100}%" title="${k}: ${wk[k]}"></div>`).join("")
+    : '<div class="hint">No data</div>';
+  $("#sparkLbl").textContent = keys.length? `${keys.length} weeks · peak ${wmax}/week · ${keys[0]} to ${keys.at(-1)}` : "";
+
+  // fit vs outcome
+  const bands=[["Strong (8–10)",a=>+a.fit>=8],["Moderate (5–7)",a=>+a.fit>=5&&+a.fit<8],
+               ["Weak (1–4)",a=>+a.fit>0&&+a.fit<5],["Unscored",a=>!+a.fit]];
+  $("#fitOut").innerHTML = bands.map(([lbl,f])=>{
+    const set=applied.filter(f);
+    const got=set.filter(didRespond);
+    const pct=set.length? got.length/set.length*100 : 0;
+    return `<div class="barrow"><div class="barlabel">${lbl}</div>
+      <div class="bar" style="width:${Math.max(2,pct)}%"></div>
+      <div>${set.length?Math.round(pct)+"%":"—"}</div></div>
+      <div class="hint" style="margin:-4px 0 8px 160px">${set.length} applied · ${got.length} responded</div>`;
+  }).join("");
+
+  // by source
+  const src={};
+  applied.forEach(a=>{ const s=a.source||"Unknown"; src[s]=src[s]||{n:0,r:0}; src[s].n++;
+    if(didRespond(a)) src[s].r++; });
+  const srcMax=Math.max(1,...Object.values(src).map(v=>v.n));
+  $("#bySource").innerHTML = Object.entries(src).sort((a,b)=>b[1].n-a[1].n).map(([s,v])=>
+    `<div class="barrow"><div class="barlabel">${esc(s)}</div>
+      <div class="bar" style="width:${v.n/srcMax*100}%"></div>
+      <div>${v.n}</div></div>
+      <div class="hint" style="margin:-4px 0 8px 160px">${rate(v.r,v.n)} response rate</div>`).join("")
+    || '<div class="hint">No applications yet</div>';
+
+  // response time
+  const times=[];
+  A.forEach(a=>{ if(!a.dateApplied) return;
+    const h=(a.history||[]).find(x=>["Phone Screen","Interview","Rejected — post-interview"].includes(x.status));
+    if(h) times.push(Math.round((new Date(h.date)-new Date(a.dateApplied))/864e5)); });
+  if(times.length){
+    times.sort((a,b)=>a-b);
+    const avg=Math.round(times.reduce((s,x)=>s+x,0)/times.length);
+    const med=times[Math.floor(times.length/2)];
+    $("#respTime").innerHTML = `<div class="row" style="gap:24px">
+      <div><div class="n" style="font-size:24px;font-weight:680">${avg}d</div><div class="l hint">Average</div></div>
+      <div><div class="n" style="font-size:24px;font-weight:680">${med}d</div><div class="l hint">Median</div></div>
+      <div><div class="n" style="font-size:24px;font-weight:680">${times.at(-1)}d</div><div class="l hint">Longest</div></div>
+      </div><div class="hint" style="margin-top:8px">Based on ${times.length} response${times.length>1?"s":""}. Anything past the longest is realistically dead — chase or write it off.</div>`;
+  } else $("#respTime").innerHTML='<div class="hint">No responses recorded yet. Set a Date applied and update the status when you hear back.</div>';
+
+  // Cycle time: average days from applying to first reaching each stage. Shows
+  // where the process actually stalls rather than where applications pile up.
+  const cyc={};
+  A.forEach(a=>{
+    if(!a.dateApplied) return;
+    const seen=new Set();
+    (a.history||[]).forEach(h=>{
+      if(seen.has(h.status)) return; seen.add(h.status);
+      const d=Math.round((new Date(h.date)-new Date(a.dateApplied))/864e5);
+      if(!isFinite(d) || d<0) return;
+      (cyc[h.status]=cyc[h.status]||[]).push(d);
+    });
+  });
+  const cycStages=FUNNEL_ORDER.filter(s=>cyc[s]&&cyc[s].length);
+  const cycMax=Math.max(1,...cycStages.map(s=>cyc[s].reduce((x,y)=>x+y,0)/cyc[s].length));
+  $("#cycleTime").innerHTML = cycStages.length ? cycStages.map(s=>{
+    const v=cyc[s], avg=v.reduce((x,y)=>x+y,0)/v.length;
+    return `<div class="barrow"><div class="barlabel">${s}</div>
+      <div class="bar" style="width:${Math.max(2,avg/cycMax*100)}%;background:var(${STATUS_COLOR[s]||"--accent"})"></div>
+      <div>${avg.toFixed(0)}d</div></div>
+      <div class="hint" style="margin:-4px 0 8px 160px">n=${v.length}</div>`;
+  }).join("") : '<div class="hint">Needs a Date applied plus at least one status change.</div>';
+
+  // Does applying to fresher postings actually pay off? Only meaningful once a
+  // few postings carry a date, so it stays quiet until then.
+  const aged = applied.filter(a=>postedAge(a)!==null);
+  const ageBands=[["Fresh (0–14d)",0,14],["Recent (15–30d)",15,30],["Ageing (31–60d)",31,60],["Stale (60d+)",61,1e9]];
+  $("#byAge").innerHTML = aged.length>=3 ? ageBands.map(([lbl,lo,hi])=>{
+    const set=aged.filter(a=>{const g=postedAge(a); return g>=lo&&g<=hi;});
+    const got=set.filter(didRespond);
+    const pct=set.length? got.length/set.length*100 : 0;
+    return `<div class="barrow"><div class="barlabel">${lbl}</div>
+      <div class="bar" style="width:${Math.max(2,pct)}%"></div>
+      <div>${set.length?Math.round(pct)+"%":"—"}</div></div>
+      <div class="hint" style="margin:-4px 0 8px 160px">${set.length} applied · ${got.length} responded</div>`;
+  }).join("")
+   : `<div class="hint">Needs at least 3 applications with a posting date recorded (${aged.length} so far).
+      Autofill picks the date up automatically when the posting states it.</div>`;
+}
+
+/* ============================================================
+   PROFILE
+   ============================================================ */
+function loadProfile(){
+  const p=DB.profile||{};
+  ["name","status","loc","target","resume","strengths","gaps","voice"].forEach(k=>{
+    const el=$("#p_"+k); if(el) el.value=p[k]||"";
+  });
+  $("#p_template").value = DB.tpl || DEFAULT_TPL;
+}
+$("#btnSaveProfile").onclick=()=>{
+  DB.profile={};
+  ["name","status","loc","target","resume","strengths","gaps","voice"].forEach(k=>DB.profile[k]=$("#p_"+k).value.trim());
+  save(); $("#profSaved").textContent="Saved "+new Date().toLocaleTimeString(); toast("Profile saved");
+};
+$("#btnSaveTpl").onclick=()=>{ DB.tpl=$("#p_template").value; save(); toast("Template saved"); };
+$("#btnResetTpl").onclick=()=>{ DB.tpl=DEFAULT_TPL; $("#p_template").value=DEFAULT_TPL; save(); toast("Reset to default"); };
+
+/* ============================================================
+   EXPORT
+   ============================================================ */
+function csvCell(v){ v=(v??"").toString().replace(/\r?\n/g," ⏎ ");
+  return /[",]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
+function download(name,content,type){
+  const b=new Blob([content],{type}); const u=URL.createObjectURL(b);
+  const a=document.createElement("a"); a.href=u; a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(u),1000);
+}
+/* Built as pure string functions so the same bytes go to a manual download and
+   to the auto-backup writer — the two can never drift out of sync. */
+const APP_COLS=["id","company","role","location","source","status","priority","fit_score",
+  "date_added","date_applied","deadline","last_update","days_to_response","days_open",
+  "applied_flag","responded_flag","interviewed_flag","offer_flag","salary","url","assessment","notes",
+  "req_id","days_since_update","needs_action","date_posted","posting_age_days","posting_date_quality","next_event","next_event_type"];
+
+function applicationsRows(){
+  const nudgeBy={}; nudges().forEach(n=>{ if(!nudgeBy[n.a.id]) nudgeBy[n.a.id]=n.act; });
+  const RESP=["Phone Screen","Interview","Final Round","Offer","Rejected — post-interview"];
+  return DB.apps.map(a=>{
+    const h=(a.history||[]).find(x=>RESP.includes(x.status));
+    // flags mirror the in-app analytics: judged on history, not current status
+    const fApplied = didApply(a)?1:0, fResp = didRespond(a)?1:0,
+          fIntv = didInterview(a)?1:0, fOffer = everReached(a,"Offer")?1:0;
+    const dtr = (a.dateApplied&&h)? Math.round((new Date(h.date)-new Date(a.dateApplied))/864e5) : "";
+    const dop = a.dateApplied? Math.round((new Date(a.lastUpdate||today())-new Date(a.dateApplied))/864e5) : "";
+    const pAge = postedAge(a);
+    return [a.id,a.company,a.role,a.loc,a.source,a.status,a.priority,a.fit,
+      a.dateAdded,a.dateApplied,a.deadline,a.lastUpdate,dtr,dop,
+      fApplied,fResp,fIntv,fOffer,
+      a.salary,a.url,a.assess,a.notes,
+      a.reqid||"", daysAgo(a.lastUpdate)??"", nudgeBy[a.id]||"",
+      a.posted||"", pAge??"",
+      // so Tableau can exclude soft dates from any freshness analysis
+      a.posted ? (a.postedApprox||"exact") : "",
+      a.when||"", a.whenKind||""];
+  });
+}
+const EVENT_COLS=["id","company","role","status","event_date","step_index","days_since_applied"];
+function eventsRows(){
+  const rows=[];
+  DB.apps.forEach(a=>(a.history||[]).forEach((h,i)=>{
+    const d = a.dateApplied? Math.round((new Date(h.date)-new Date(a.dateApplied))/864e5) : "";
+    rows.push([a.id,a.company,a.role,h.status,h.date,i,d]);
+  }));
+  return rows;
+}
+const toCsv=(cols,rows)=>"﻿"+cols.join(",")+"\n"+rows.map(r=>r.map(csvCell).join(",")).join("\n");
+const applicationsCsv = ()=>toCsv(APP_COLS, applicationsRows());
+const eventsCsv       = ()=>toCsv(EVENT_COLS, eventsRows());
+
+$("#btnCsv").onclick=()=>{
+  download("applications.csv", applicationsCsv(), "text/csv");
+  toast("applications.csv exported");
+};
+$("#btnEvents").onclick=()=>{
+  download("status_events.csv", eventsCsv(), "text/csv");
+  toast("status_events.csv exported");
+};
+/* Both the in-browser snapshots and the localStorage tracker live in the same
+   browser profile, so clearing site data takes both. A JSON file in Downloads is
+   the only copy that survives that — hence the reminder below rather than a
+   silent assumption that snapshots are enough. */
+function markExported(){ DB.lastExport = today(); save(); renderToday(); }
+$("#btnJson").onclick=()=>{
+  download(`job_pipeline_backup_${today()}.json`,JSON.stringify(DB,null,2),"application/json");
+  markExported();
+  toast("Backup saved to Downloads");
+};
+
+/* ---------- minimal .xlsx writer ----------
+   An xlsx is a ZIP of XML parts. Writing it by hand avoids pulling in a library
+   the page could not load offline. Stored (uncompressed) entries keep this to a
+   CRC and a header per file — no deflate implementation needed. */
+function crc32(buf){
+  let c, table=crc32.t;
+  if(!table){
+    table=crc32.t=new Uint32Array(256);
+    for(let n=0;n<256;n++){ c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; table[n]=c>>>0; }
+  }
+  let crc=0xFFFFFFFF;
+  for(let i=0;i<buf.length;i++) crc = (crc>>>8) ^ table[(crc^buf[i])&0xFF];
+  return (crc^0xFFFFFFFF)>>>0;
+}
+function zipStore(files){
+  const enc=new TextEncoder(), chunks=[], central=[]; let offset=0;
+  const u16=n=>[n&255,(n>>8)&255], u32=n=>[n&255,(n>>8)&255,(n>>16)&255,(n>>24)&255];
+  for(const {name,data} of files){
+    const nameB=enc.encode(name), body=typeof data==="string"?enc.encode(data):data;
+    const crc=crc32(body);
+    const local=[...u32(0x04034b50),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),
+                 ...u32(crc),...u32(body.length),...u32(body.length),...u16(nameB.length),...u16(0)];
+    chunks.push(new Uint8Array(local), nameB, body);
+    central.push([...u32(0x02014b50),...u16(20),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),
+                  ...u32(crc),...u32(body.length),...u32(body.length),...u16(nameB.length),
+                  ...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset)], nameB);
+    offset += local.length + nameB.length + body.length;
+  }
+  const cd=[]; let cdLen=0;
+  for(let i=0;i<central.length;i+=2){
+    const head=new Uint8Array(central[i]), nm=central[i+1];
+    cd.push(head, nm); cdLen += head.length + nm.length;
+  }
+  const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),
+    ...u16(files.length),...u16(files.length),...u32(cdLen),...u32(offset),...u16(0)]);
+  return new Blob([...chunks,...cd,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+const xesc = v => String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[c]));
+function sheetXml(cols, rows){
+  const cell=(v,r,c)=>{
+    const ref=String.fromCharCode(65+(c%26))+(c>=26?String.fromCharCode(65+Math.floor(c/26)-1):"")+r;
+    const num = v!=="" && v!=null && !isNaN(v) && typeof v!=="boolean";
+    return num ? `<c r="${ref}"><v>${v}</v></c>`
+               : `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
+  };
+  const head=`<row r="1">${cols.map((c,i)=>cell(c,1,i)).join("")}</row>`;
+  const body=rows.map((r,ri)=>`<row r="${ri+2}">${r.map((v,ci)=>cell(v,ri+2,ci)).join("")}</row>`).join("");
+  return `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${head}${body}</sheetData></worksheet>`;
+}
+function buildWorkbook(){
+  const sheets=[
+    {name:"Applications", xml:sheetXml(APP_COLS, applicationsRows())},
+    {name:"StatusEvents", xml:sheetXml(EVENT_COLS, eventsRows())},
+  ];
+  const files=[
+    {name:"[Content_Types].xml", data:`<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`},
+    {name:"_rels/.rels", data:`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:"xl/workbook.xml", data:`<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${xesc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`},
+    {name:"xl/_rels/workbook.xml.rels", data:`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}</Relationships>`},
+    ...sheets.map((s,i)=>({name:`xl/worksheets/sheet${i+1}.xml`, data:s.xml})),
+  ];
+  return zipStore(files);
+}
+
+/* ============================================================
+   AUTO-BACKUP
+   ------------------------------------------------------------
+   Writes the exports to a real folder on every change, so the CSVs Tableau
+   reads are never stale and a browser-storage wipe cannot lose the tracker.
+
+   The File System Access API needs a secure context, which file:// is not — so
+   this only engages when the page is served over http://localhost. Everywhere else it
+   falls back to versioned snapshots in IndexedDB, which at least survives a bad
+   edit even though it shares localStorage's fate if the profile is cleared.
+   ============================================================ */
+const FS_OK = typeof window.showDirectoryPicker === "function" && window.isSecureContext;
+let backupDir = null;      // FileSystemDirectoryHandle once granted
+let backupTimer = null;
+let writeCount = 0;
+
+/* Tiny IndexedDB wrapper: stores the directory handle between sessions, and
+   holds snapshot history when no folder is available. */
+function idb(store, mode, fn){
+  return new Promise((res,rej)=>{
+    const open = indexedDB.open("jobPipelineBackup", 1);
+    open.onupgradeneeded = ()=>{
+      const db=open.result;
+      if(!db.objectStoreNames.contains("handles")) db.createObjectStore("handles");
+      if(!db.objectStoreNames.contains("snapshots")) db.createObjectStore("snapshots",{keyPath:"ts"});
+    };
+    open.onerror = ()=>rej(open.error);
+    open.onsuccess = ()=>{
+      const db=open.result;
+      const tx=db.transaction(store,mode);
+      const rq=fn(tx.objectStore(store));
+      tx.oncomplete=()=>{ db.close(); res(rq && rq.result); };
+      tx.onerror=()=>{ db.close(); rej(tx.error); };
+    };
+  });
+}
+
+/* A handle rehydrated from IndexedDB reports "prompt", not "granted" — writing
+   without re-requesting throws NotAllowedError. Always re-check before use. */
+async function ensurePermission(handle, interactive){
+  if(!handle) return false;
+  const opts={mode:"readwrite"};
+  if(await handle.queryPermission(opts) === "granted") return true;
+  if(!interactive) return false;                    // needs a user gesture
+  return await handle.requestPermission(opts) === "granted";
+}
+
+async function writeFile(dir, name, contents){
+  const fh = await dir.getFileHandle(name, {create:true});
+  const w  = await fh.createWritable();
+  await w.write(contents);
+  await w.close();
+}
+
+/* The actual backup. Cheap formats every time; the workbook is heavier to build
+   so it goes every tenth write and on demand. */
+async function runBackup(){
+  if(!backupDir) return snapshotToIdb();
+  if(!await ensurePermission(backupDir, false)){ setBackupState("needs-permission"); return; }
+  try{
+    await writeFile(backupDir,"applications.csv", applicationsCsv());
+    await writeFile(backupDir,"status_events.csv", eventsCsv());
+    await writeFile(backupDir,"job_pipeline_backup.json", JSON.stringify(DB,null,2));
+    if(++writeCount % 10 === 1) await writeFile(backupDir,"pipeline.xlsx", buildWorkbook());
+    setBackupState("saved");
+  }catch(e){
+    // A folder that has been moved or revoked should degrade, not throw
+    setBackupState("error", e.message);
+    snapshotToIdb();
+  }
+}
+
+/* Fallback when no folder is connected: keep the last 20 snapshots in IndexedDB
+   so a mistaken bulk edit is recoverable even without a file on disk. */
+async function snapshotToIdb(){
+  try{
+    const ts = Date.now();
+    await idb("snapshots","readwrite", s=>s.put({ts, json:JSON.stringify(DB)}));
+    const all = await idb("snapshots","readonly", s=>s.getAllKeys());
+    if(all && all.length>20)
+      await idb("snapshots","readwrite", s=>{ all.slice(0,all.length-20).forEach(k=>s.delete(k)); });
+    setBackupState("snapshot");
+  }catch(e){ setBackupState("error", e.message); }
+}
+
+function queueBackup(){
+  clearTimeout(backupTimer);
+  setBackupState("pending");
+  backupTimer = setTimeout(runBackup, 2000);
+}
+
+function setBackupState(state, detail){
+  const el=$("#backupState"); if(!el) return;
+  const t = new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+  const map={
+    off:            ["Auto-backup off", "hint"],
+    pending:        ["Saving…", "hint"],
+    saved:          [`Backed up to folder · ${t}`, "ok"],
+    snapshot:       [`Snapshot kept in browser · ${t}`, "hint"],
+    "needs-permission":["Folder access needs re-granting — click Connect folder", "warn"],
+    error:          [`Backup failed${detail?": "+detail:""}`, "warn"],
+  };
+  const [text,cls] = map[state]||map.off;
+  el.textContent = text;
+  el.className = "hint backupstate "+cls;
+}
+
+async function connectBackupFolder(){
+  if(!FS_OK){
+    alert("Writing files straight to a folder needs the page served from a local web "
+      + "server (a browser security rule), and Chrome or Edge.\n\n"
+      + "You do not need it: use the Export buttons above to save a CSV, Excel or JSON "
+      + "file whenever you want one.\n\n"
+      + "Your work is also snapshotted inside the browser automatically — see "
+      + "\"Restore a snapshot\" if you need to undo something.");
+    return;
+  }
+  try{
+    const dir = await window.showDirectoryPicker({mode:"readwrite", startIn:"documents"});
+    if(!await ensurePermission(dir,true)) return;
+    backupDir = dir;
+    await idb("handles","readwrite", s=>s.put(dir,"backupDir"));
+    await runBackup();
+    toast("Auto-backup connected");
+  }catch(e){ if(e.name!=="AbortError") toast("Could not connect folder"); }
+}
+
+/* Reconnect a previously granted folder on load. Permission is re-checked but
+   not re-prompted here: prompting requires a user gesture, so if it has lapsed
+   the status line asks for a click instead. */
+async function restoreBackupFolder(){
+  if(!FS_OK){ setBackupState("off"); return; }
+  try{
+    const dir = await idb("handles","readonly", s=>s.get("backupDir"));
+    if(!dir){ setBackupState("off"); return; }
+    backupDir = dir;
+    setBackupState(await ensurePermission(dir,false) ? "saved" : "needs-permission");
+  }catch{ setBackupState("off"); }
+}
+
+$("#btnConnectFolder").onclick = connectBackupFolder;
+$("#btnBackupNow").onclick = async ()=>{
+  // A click is a user gesture, so a lapsed permission can be re-requested here
+  if(backupDir && !await ensurePermission(backupDir,true)) return toast("Folder access denied");
+  clearTimeout(backupTimer);
+  writeCount = 0;                       // force the workbook to be rewritten too
+  await runBackup();
+  toast(backupDir ? "Backed up to folder" : "Snapshot saved in browser");
+};
+$("#btnXlsx").onclick = async ()=>{
+  const blob = buildWorkbook();
+  const u=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=u; a.download="pipeline.xlsx"; a.click();
+  setTimeout(()=>URL.revokeObjectURL(u),1000);
+  toast("pipeline.xlsx exported");
+};
+$("#btnSnapshots").onclick = async ()=>{
+  let snaps=[];
+  try{ snaps = await idb("snapshots","readonly", s=>s.getAll()) || []; }catch{}
+  if(!snaps.length) return toast("No snapshots yet");
+  const list = snaps.slice(-10).reverse()
+    .map((s,i)=>`${i+1}. ${new Date(s.ts).toLocaleString()} — ${JSON.parse(s.json).apps.length} applications`)
+    .join("\n");
+  const pick = prompt(`Restore which snapshot?\n\n${list}\n\nEnter a number (1-${Math.min(10,snaps.length)}), or Cancel.`);
+  const n = parseInt(pick,10);
+  if(!Number.isFinite(n)) return;
+  const chosen = snaps.slice(-10).reverse()[n-1];
+  if(!chosen) return toast("No such snapshot");
+  if(!confirm("Replace all current data with that snapshot? Your current data is snapshotted first.")) return;
+  await snapshotToIdb();                                    // keep an undo point
+  DB = Object.assign({apps:[],profile:{},aliases:{},tpl:DEFAULT_TPL}, JSON.parse(chosen.json));
+  save(); loadProfile(); renderTable(); renderHeader(); toast("Snapshot restored");
+};
+
+// Show the localhost hint only when it would actually change anything
+if(!FS_OK) $("#backupHelp").innerHTML =
+  "Optional. Writing files straight to a folder needs the page served from a local web server "
+  + "and Chrome or Edge — most people should just use the Export buttons above instead. "
+  + "Either way your work is snapshotted inside the browser automatically (Restore a snapshot to roll back).";
+restoreBackupFolder();
+/* ---------- compare / merge two copies of the tracker ----------
+   Opening the page from file:// and from localhost gives two independent
+   localStorage stores, so the same tracker can drift into two versions. These
+   tools reconcile them without guessing: compare reports, merge combines. */
+
+/* Records are matched on company+role, because ids are generated per-store and
+   will never agree across origins.
+
+   A req ID is only used to *strengthen* that key, never to replace it: real
+   postings reuse req numbers across roles, and the extractor sometimes captures
+   junk (a posting reading "Req ID:Req ID: R-000…" yields the literal "Req").
+   Matching on req alone therefore merges records that are not the same job. */
+function recKey(a){
+  const norm = s => (s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const base = "cr:"+norm(a.company)+"|"+norm(a.role);
+  const req  = norm(a.reqid);
+  // Ignore req values too short or with no digits — those are extraction noise
+  const usable = req.length>=4 && /\d/.test(req);
+  return usable ? base+"|"+req : base;
+}
+const recStamp = a => a.lastUpdate || a.dateAdded || "";
+
+/* Records on one side that match each other — genuine duplicates in the same
+   store. Reported rather than silently collapsed: only the owner can say
+   whether two same-titled rows are one job logged twice or two real postings. */
+function internalDupes(list){
+  const seen=new Map(), out=[];
+  list.forEach(a=>{
+    const k=recKey(a);
+    if(seen.has(k)) out.push([seen.get(k),a]); else seen.set(k,a);
+  });
+  return out;
+}
+
+function diffTrackers(mine, theirs){
+  const mineBy=new Map(), theirsBy=new Map();
+  // Last writer wins within a side so a duplicate cannot hide the newer copy
+  mine.forEach(a=>{ const k=recKey(a), p=mineBy.get(k);
+    if(!p || recStamp(a)>=recStamp(p)) mineBy.set(k,a); });
+  theirs.forEach(a=>{ const k=recKey(a), p=theirsBy.get(k);
+    if(!p || recStamp(a)>=recStamp(p)) theirsBy.set(k,a); });
+  const onlyMine=[], onlyTheirs=[], newerTheirs=[], newerMine=[], same=[];
+  mineBy.forEach((a,k)=>{
+    const b=theirsBy.get(k);
+    if(!b) return onlyMine.push(a);
+    const x=recStamp(a), y=recStamp(b);
+    if(y>x) newerTheirs.push({mine:a,theirs:b});
+    else if(x>y) newerMine.push({mine:a,theirs:b});
+    else same.push(a);
+  });
+  theirsBy.forEach((b,k)=>{ if(!mineBy.has(k)) onlyTheirs.push(b); });
+  return {onlyMine,onlyTheirs,newerTheirs,newerMine,same,
+          dupesMine:internalDupes(mine), dupesTheirs:internalDupes(theirs)};
+}
+
+function readJsonFile(input, cb){
+  const f=input.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{
+      const d=JSON.parse(r.result);
+      if(!d.apps) throw new Error("not a pipeline backup");
+      cb(d, f.name);
+    }catch(err){ alert("Could not read that file: "+err.message); } };
+  r.readAsText(f); input.value="";
+}
+
+function renderCompare(d, name){
+  const r=diffTrackers(DB.apps, d.apps);
+  const li = arr => arr.slice(0,12).map(a=>
+    `<li>${esc(a.company||"(unnamed)")} — ${esc(a.role||"")} <span class="hint">${esc(a.status||"")}</span></li>`).join("")
+    + (arr.length>12?`<li class="hint">…and ${arr.length-12} more</li>`:"");
+  const box=(title,arr,note)=> arr.length
+    ? `<div style="margin-top:10px"><b>${title} (${arr.length})</b>
+        ${note?`<div class="hint">${note}</div>`:""}<ul style="margin:6px 0 0 18px">${li(arr)}</ul></div>` : "";
+  $("#cmpOut").style.display="block";
+  $("#cmpOut").innerHTML = `
+    <div class="notice"><b>Comparing this browser against <code>${esc(name)}</code></b><br>
+      Here: <b>${DB.apps.length}</b> applications · In that file: <b>${d.apps.length}</b> ·
+      Identical on both: <b>${r.same.length}</b></div>
+    ${box("Only here — the file does not have these", r.onlyMine, "A merge keeps these untouched.")}
+    ${box("Only in the file — missing here", r.onlyTheirs, "A merge would add these.")}
+    ${box("Newer in the file", r.newerTheirs.map(x=>x.theirs), "A merge would update these to the file's version.")}
+    ${box("Newer here", r.newerMine.map(x=>x.mine), "A merge keeps this side's version.")}
+    ${r.dupesMine.length ? `<div style="margin-top:10px"><b>Duplicates already here (${r.dupesMine.length})</b>
+      <div class="hint">The same company and role logged more than once. A merge does not delete either —
+        open the tracker and drop whichever is stale.</div>
+      <ul style="margin:6px 0 0 18px">${r.dupesMine.slice(0,8).map(([x,y])=>
+        `<li>${esc(x.company||"?")} — ${esc(x.role||"")} <span class="hint">${esc(x.status||"")} / ${esc(y.status||"")}</span></li>`).join("")}</ul></div>` : ""}
+    <div class="hint" style="margin-top:10px">Nothing has been changed. Press <b>Merge a backup in</b> and pick the same
+      file to apply it, or <b>Restore (replace all)</b> to discard this side entirely.</div>`;
+  $("#cmpOut").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+function mergeBackup(d, name){
+  const r=diffTrackers(DB.apps, d.apps);
+  const adds=r.onlyTheirs.length, updates=r.newerTheirs.length;
+  if(!adds && !updates){
+    renderCompare(d,name);
+    return toast("Nothing to merge — this side is already current");
+  }
+  if(!confirm(`Merge ${esc(name)}?\n\n`
+    + `· ${adds} application${adds===1?"":"s"} added\n`
+    + `· ${updates} updated to the file's newer version\n`
+    + `· ${r.onlyMine.length} kept as-is (only here)\n`
+    + `· ${r.newerMine.length} kept as-is (newer here)\n\n`
+    + `Nothing is deleted. A snapshot is taken first so this can be rolled back.`)) return;
+
+  snapshotToIdb();                                     // undo point before mutating
+  // Same last-writer-wins rule as the diff, so a duplicate on this side cannot
+  // shadow the newer copy and cause the file's version to be applied twice.
+  const byKey=new Map();
+  DB.apps.forEach(a=>{ const k=recKey(a), p=byKey.get(k);
+    if(!p || recStamp(a)>=recStamp(p)) byKey.set(k,a); });
+  d.apps.forEach(b=>{
+    const k=recKey(b), mineRec=byKey.get(k);
+    if(!mineRec){ DB.apps.push(b); return; }
+    if(recStamp(b) > recStamp(mineRec)){
+      // Keep this side's id so snapshots and open dialogs stay valid
+      Object.assign(mineRec, b, {id: mineRec.id});
+      // History is additive: union both sides, de-duplicated, in date order
+      const seen=new Set(), merged=[...(mineRec.history||[]),...(b.history||[])]
+        .filter(h=>{ const s=h.status+"|"+h.date; if(seen.has(s)) return false; seen.add(s); return true; })
+        .sort((x,y)=>(x.date||"").localeCompare(y.date||""));
+      mineRec.history=merged;
+    }
+  });
+  // Learned company aliases are strictly additive — no reason to drop either side's
+  DB.aliases = Object.assign({}, d.aliases||{}, DB.aliases||{});
+  if(!Object.keys(DB.profile||{}).length && d.profile) DB.profile=d.profile;
+  save(); loadProfile(); renderTable(); renderHeader(); renderToday();
+  renderCompare({apps:DB.apps, aliases:DB.aliases}, "merged result");
+  toast(`Merged: ${adds} added, ${updates} updated`);
+}
+
+$("#btnCompare").onclick=()=>$("#fileCmp").click();
+$("#btnMerge").onclick=()=>$("#fileMrg").click();
+$("#fileCmp").onchange=e=>readJsonFile(e.target, renderCompare);
+$("#fileMrg").onchange=e=>readJsonFile(e.target, mergeBackup);
+$("#btnImport").onclick=()=>$("#fileIn").click();
+$("#fileIn").onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{
+      const d=JSON.parse(r.result);
+      if(!d.apps) throw new Error("not a pipeline backup");
+      if(!confirm(`Restore ${d.apps.length} applications? This replaces everything currently stored.`)) return;
+      DB=Object.assign({apps:[],profile:{},aliases:{},tpl:DEFAULT_TPL},d); save();
+      loadProfile(); renderTable(); toast("Restored");
+    }catch(err){ alert("Could not read that file: "+err.message); } };
+  r.readAsText(f); e.target.value="";
+};
+$("#btnWipe").onclick=()=>{
+  if(!confirm("Delete every application and your profile? Export a backup first.")) return;
+  if(!confirm("Last chance — this really cannot be undone.")) return;
+  DB={apps:[],profile:{},aliases:{},tpl:DEFAULT_TPL}; save(); loadProfile(); renderTable(); toast("All data deleted");
+};
+
+/* ============================================================
+   INIT
+   ============================================================ */
+load(); loadProfile();
+
+/* First-run guidance: shown until they have either filled in a profile or
+   captured something, and dismissible either way. */
+function updateWelcome(){
+  const card=$("#welcomeCard"); if(!card) return;
+  const hasProfile = Object.values(DB.profile||{}).some(v=>(v||"").trim());
+  const fresh = !DB.apps.length && !hasProfile && !DB.welcomeDone;
+  card.style.display = fresh ? "block" : "none";
+}
+$("#btnHideWelcome").onclick=()=>{ DB.welcomeDone=true; save(); updateWelcome(); };
+$("#btnGoProfile").onclick=()=>{
+  DB.welcomeDone=true; save(); updateWelcome();
+  document.querySelector('nav [data-v="profile"]').click();
+};
+updateWelcome();
+// Roll forward any interview whose time passed while the app was closed, before
+// the first render, so the tracker opens already reflecting today.
+applyAllDueEvents();
+renderTable(); renderHeader();
+$("#btnCloseAll").onclick = closeAllPresumed;
+/* A booked call counts down in real time; re-check every few minutes so an
+   interview that becomes "in 2h" surfaces without a reload. Cheap: it only
+   walks the records and repaints when something actually changed. */
+setInterval(()=>{
+  const moved = applyAllDueEvents();
+  renderToday();
+  if(moved && $("#v-analytics")?.classList.contains("on")) renderAnalytics();
+}, 5*60*1000);
+window.addEventListener("beforeunload",e=>{
+  if($("#c_jd").value.trim() && $("#promptCard").style.display==="none"){ e.preventDefault(); e.returnValue=""; }
+});
+</script>
+</body>
+</html>
